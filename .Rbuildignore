@@ -36,3 +36,4 @@
 ^.lintr
 ^CITATION\.cff$
 ^\.zenodo\.json$
+^data-raw$

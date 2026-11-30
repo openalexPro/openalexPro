@@ -19,7 +19,7 @@
 #'   \item{`_collection.json`}{the query (URL, OQL, OQO), the collection
 #'     (`collection_id`, `display_name`, `entity_type`, `member_count`, ...),
 #'     each import, the credits used and the `select` that was downloaded.}
-#'   \item{`_query_oql.txt`, `_query_oql.html`}{the query in readable OQL.}
+#'   \item{`_query_oql.txt`, `_query.html`}{the query in readable OQL.}
 #'   \item{`_parts.parquet`}{for a list of queries in one collection (see
 #'     **Several queries in one collection**): the name and URL of each query.
 #'     `_collection.json` then holds no queries, so it stays small however
@@ -767,7 +767,7 @@ pro_collection <- function(
 #' @noRd
 .col_clear <- function(folder) {
   unlink(file.path(folder, c("members", "records", "_ids", "_parts.parquet",
-                             "_query_oql.txt", "_query_oql.html")),
+                             "_query_oql.txt", "_query.html", "_query_oql.html")),
          recursive = TRUE)
 }
 

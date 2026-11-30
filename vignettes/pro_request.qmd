@@ -177,6 +177,12 @@ pro_request(
 | 2 | `query_l2=<name>` |
 | 3 | `query_l3=<name>` |
 
+A single query (not a list) is written to `query=query/`. The first key is
+always `query`, as the [openalexPro ecosystem
+standard](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md)
+requires; another one (from `hive_names` or a top-level name `key=value`) is
+still written, with a warning.
+
 ```{r}
 # Build a nested query list manually
 queries <- list(
@@ -357,7 +363,7 @@ in OpenAlex's readable query language (OQL), in two forms:
     and published in 2020
   ```
 
-- `_query_oql.html`: the same, nicely formatted with highlighted keywords and
+- `_query.html`: the same, nicely formatted with highlighted keywords and
   OpenAlex IDs linked to their records; self-contained (no scripts, no
   external resources), with the exact OQO and the request URL in collapsible
   sections.
@@ -713,7 +719,7 @@ pro_request_parquet(
 |-----------|------|---------|-------------|
 | `input_json` | character | required | Directory of JSON files from `pro_request()` |
 | `output` | character | required | Output directory for the Parquet dataset |
-| `add_columns` | list | `list()` | Named character scalars added as constant columns |
+| `add_columns` | list | `list()` | Named character scalars added as constant columns; names should start with `oapro_` |
 | `overwrite` | logical | FALSE | Overwrite an existing `output` |
 | `verbose` | logical | TRUE | Show progress messages |
 | `progress` | logical | TRUE | Show a progress bar |
@@ -731,18 +737,18 @@ pro_request_parquet(
 
 ```{mermaid}
 flowchart TD
-    Start([pro_request_parquet]) --> Prepare[Prepare output:<br/>overwrite / resume<br/>create 00_in.progress]
+    Start([pro_request_parquet]) --> Prepare[Prepare output:<br/>overwrite / resume<br/>create _in.progress]
     Prepare --> Discover[Find JSON files<br/>results / group_by / single]
     Discover --> Infer[Infer schema from<br/>up to 20 sampled files]
     Infer --> Baseline[Resolve ambiguous types<br/>with baseline schema]
     Baseline --> Convert[Convert each file<br/>DuckDB COPY to .part<br/>rename on success]
     Convert --> Failed{Any file<br/>failed?}
-    Failed -->|No| Done[Delete input if<br/>delete_input = TRUE<br/>remove 00_in.progress]
+    Failed -->|No| Done[Delete input if<br/>delete_input = TRUE<br/>remove _in.progress]
     Failed -->|Yes, workers > 1| Retry[Retry failed files<br/>sequentially, full memory]
     Failed -->|Yes, sequential| OnError
     Retry --> Still{Still failing?}
     Still -->|No| Done
-    Still -->|Yes| OnError[on_error:<br/>error / warn / ignore<br/>keep input and 00_in.progress]
+    Still -->|Yes| OnError[on_error:<br/>error / warn / ignore<br/>keep input and _in.progress]
     Done --> Return([Return output path])
     OnError --> Return
 
@@ -816,7 +822,7 @@ others:
   whole memory budget.
 - Files that still fail are handled according to `on_error`: `"error"`
   (default) stops and names them, `"warn"` warns and returns, `"ignore"` is
-  silent. In every case the JSON input is kept and `00_in.progress` stays in
+  silent. In every case the JSON input is kept and `_in.progress` stays in
   `output`.
 - `resume = TRUE` keeps an existing `output` and converts only the files that
   are missing:

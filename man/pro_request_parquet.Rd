@@ -30,8 +30,11 @@ pro_request_parquet(
 \item{output}{Output directory for the Parquet dataset.}
 
 \item{add_columns}{Named list of scalar constant columns to embed in every
-output record (e.g. \code{list(query = "my_filter")}).  Values are embedded as
-SQL string literals; only character scalars are supported.}
+output record (e.g. \code{list(oapro_topic = "coral reefs")}).  Values are
+embedded as SQL string literals; only character scalars are supported.
+Names should start with \code{oapro_}, the registered prefix of openalexPro
+for extra columns; other names give a warning (and break the ecosystem
+standard, which also reserves \code{query}, \code{query_l2}, ... for the partitions).}
 
 \item{overwrite}{Logical.  Overwrite \code{output} if it already exists.
 Default \code{FALSE}.}
@@ -105,7 +108,10 @@ level of a list of queries: \code{c("topic", "year")} writes
 level and \code{query_l2}, \code{query_l3}, ... below it; \code{NA} keeps the default of
 that level. A query named \code{key=value} (e.g. \code{"year=2020"}) supplies its
 own key, unless \code{hive_names} names one for that level. Keys must be unique and made of letters, digits and \verb{_}. Use
-the same value when resuming, or the files are converted again.}
+the same value when resuming, or the files are converted again.
+The ecosystem standard requires \code{query} as the first key: another first
+key (from \code{hive_names} or a top-level name \code{key=value}) gives a warning,
+and the dataset is written but not compliant.}
 }
 \value{
 Output directory path (invisibly).
@@ -136,11 +142,28 @@ the file is a bare JSON object.  All three formats are handled automatically.
 
 \section{Output layout}{
 
+The output follows the openalexPro ecosystem standard
+(\href{https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md}{STANDARD.md}).
 The subdirectory structure of \code{input_json} is preserved, with hive-partition
 naming (\verb{query=<name>/}, \verb{query_l2=<name>/}, ...) so that Arrow/DuckDB can
-read the result as a partitioned dataset.  A \code{page} column is added to each
+read the result as a partitioned dataset. A single query (not a list) is
+written to \verb{query=query/}. A \code{page} column is added to each
 record with a value derived from the source filename (or subdirectory for
 multi-query inputs).
+
+For works, a successful conversion also writes
+\itemize{
+\item \verb{_dataset.json} in \code{output}: the writer, the id format and a fingerprint
+of the data, which changes only when the data change (track this file,
+not the folder, e.g. in \code{targets} pipelines);
+\item the link table \verb{links/query=<name>/data.parquet} next to \code{output} (a
+sibling folder, \verb{<project_folder>/links/} for \code{\link[=pro_fetch]{pro_fetch()}}), one
+partition per query. It has no rows: citations stay in
+\code{referenced_works}.
+}
+
+While the conversion runs, \code{output} holds a file \verb{_in.progress} (before
+0.20.0: \verb{00_in.progress}), removed when it completes.
 
 With \code{compact_parquet}, the page files of each query are combined into
 files of up to that many records after the conversion (see

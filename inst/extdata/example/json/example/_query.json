@@ -1,0 +1,30 @@
+{
+  "query_url": "https://api.openalex.org/works?filter=ids.openalex%3AW2755950973%7CW2741809807",
+  "via": "oqo",
+  "oql": "get works where openalex id is (W2741809807 or W2755950973)",
+  "oqo": {
+    "get_rows": "works",
+    "filter_rows": [
+      {
+        "join": "or",
+        "filters": [
+          {
+            "column_id": "ids.openalex",
+            "value": "W2741809807"
+          },
+          {
+            "column_id": "ids.openalex",
+            "value": "W2755950973"
+          }
+        ]
+      }
+    ]
+  },
+  "records": 2,
+  "requests": 1,
+  "credits": 1,
+  "cost_usd": 0.0001,
+  "started": "2026-11-30T10:40:44Z",
+  "finished": "2026-11-30T10:40:45Z",
+  "openalexPro": "0.19.0.9000"
+}

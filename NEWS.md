@@ -1,5 +1,38 @@
 # openalexPro (development version)
 
+## Ecosystem standard
+
+The output of `pro_request_parquet()` and `pro_fetch()` follows the openalexPro
+ecosystem standard ([STANDARD.md](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md) 0.1),
+so openalexAPI and the other ecosystem packages read it without special handling.
+
+- **Breaking:** a single query (not a list) is written to `parquet/query=query/`
+  instead of directly into `parquet/`, with its `_query.json`. Code that reads
+  `parquet/*.parquet` must read the folder recursively (as `arrow::open_dataset()`,
+  `read_corpus()` and openalexAPI do). An interrupted single-query run of an
+  earlier version is converted again when resumed.
+- **Breaking:** the readable query is `_query.html` (was `_query_oql.html`);
+  `_query_oql.txt` and the list summary `_queries_oql.*` keep their names.
+- The conversion's progress file in the dataset is `_in.progress` (was
+  `00_in.progress`, still recognised by `resume` and `pro_compact_parquet()`),
+  so it never looks like data.
+- New `_dataset.json` in the dataset folder (works only): writer, id format,
+  partition keys and a fingerprint of the data that changes only when the data
+  change. Track it instead of the folder in `targets` pipelines.
+- New link table `links/query=<name>/data.parquet` next to the dataset folder
+  (`<project_folder>/links/` for `pro_fetch()`), one partition per query, with
+  no rows: citations stay in `referenced_works`. `pro_fetch(overwrite = TRUE)`
+  also removes `links/`.
+- A top partition key other than `query` (from `hive_names` or a top-level
+  query name `key=value`) gives a warning; the dataset is still written.
+- `add_columns` names without the `oapro_` prefix give a warning.
+- New `oapro_example_corpus()`: a two-work corpus built offline from data shipped
+  with the package, checked by the tests with openalexStandard and
+  `openalexAPI::prepare_corpus()`.
+- Imports openalexStandard (the ecosystem's checks and writers, from the
+  openalexpro r-universe); `Config/openalexPro/standard: 0.1` in DESCRIPTION and a
+  compliance check on pull requests.
+
 # openalexPro 0.19.0
 
 - New `pro_translate()`: exported wrapper around the free `POST /query`

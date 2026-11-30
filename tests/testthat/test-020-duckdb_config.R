@@ -165,7 +165,7 @@ test_that("a failed file leaves no .part behind and no truncated parquet", {
   }
 })
 
-test_that("the 00_in.progress sentinel survives a partial run", {
+test_that("the _in.progress sentinel survives a partial run", {
   tmp <- withr::local_tempdir()
   input <- make_json_dir(file.path(tmp, "json"))
   out <- file.path(tmp, "parquet")
@@ -173,7 +173,7 @@ test_that("the 00_in.progress sentinel survives a partial run", {
     input_json = input, output = out, on_error = "warn",
     verbose = FALSE, progress = FALSE, enrich = FALSE
   ))
-  expect_true(file.exists(file.path(out, "00_in.progress")))
+  expect_true(file.exists(file.path(out, "_in.progress")))
 })
 
 test_that("a fully successful run clears the sentinel", {

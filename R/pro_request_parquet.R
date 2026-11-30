@@ -19,11 +19,26 @@
 #' the file is a bare JSON object.  All three formats are handled automatically.
 #'
 #' @section Output layout:
+#' The output follows the openalexPro ecosystem standard
+#' ([STANDARD.md](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md)).
 #' The subdirectory structure of `input_json` is preserved, with hive-partition
 #' naming (`query=<name>/`, `query_l2=<name>/`, ...) so that Arrow/DuckDB can
-#' read the result as a partitioned dataset.  A `page` column is added to each
+#' read the result as a partitioned dataset. A single query (not a list) is
+#' written to `query=query/`. A `page` column is added to each
 #' record with a value derived from the source filename (or subdirectory for
 #' multi-query inputs).
+#'
+#' For works, a successful conversion also writes
+#' - `_dataset.json` in `output`: the writer, the id format and a fingerprint
+#'   of the data, which changes only when the data change (track this file,
+#'   not the folder, e.g. in `targets` pipelines);
+#' - the link table `links/query=<name>/data.parquet` next to `output` (a
+#'   sibling folder, `<project_folder>/links/` for [pro_fetch()]), one
+#'   partition per query. It has no rows: citations stay in
+#'   `referenced_works`.
+#'
+#' While the conversion runs, `output` holds a file `_in.progress` (before
+#' 0.20.0: `00_in.progress`), removed when it completes.
 #'
 #' With `compact_parquet`, the page files of each query are combined into
 #' files of up to that many records after the conversion (see
@@ -32,8 +47,11 @@
 #' @param input_json Directory of JSON files returned by [pro_request()].
 #' @param output Output directory for the Parquet dataset.
 #' @param add_columns Named list of scalar constant columns to embed in every
-#'   output record (e.g. `list(query = "my_filter")`).  Values are embedded as
-#'   SQL string literals; only character scalars are supported.
+#'   output record (e.g. `list(oapro_topic = "coral reefs")`).  Values are
+#'   embedded as SQL string literals; only character scalars are supported.
+#'   Names should start with `oapro_`, the registered prefix of openalexPro
+#'   for extra columns; other names give a warning (and break the ecosystem
+#'   standard, which also reserves `query`, `query_l2`, ... for the partitions).
 #' @param overwrite Logical.  Overwrite `output` if it already exists.
 #'   Default `FALSE`.
 #' @param verbose Logical.  Show progress messages.  Default `TRUE`.
@@ -72,6 +90,9 @@
 #'   that level. A query named `key=value` (e.g. `"year=2020"`) supplies its
 #'   own key, unless `hive_names` names one for that level. Keys must be unique and made of letters, digits and `_`. Use
 #'   the same value when resuming, or the files are converted again.
+#'   The ecosystem standard requires `query` as the first key: another first
+#'   key (from `hive_names` or a top-level name `key=value`) gives a warning,
+#'   and the dataset is written but not compliant.
 #' @param workers Integer.  Number of parallel workers.
 #'   `NULL` or `1` runs sequentially.  Default `NULL`.
 #' @param enrich Logical.  When `TRUE` (the default) and the inferred schema
@@ -141,11 +162,12 @@ pro_request_parquet <- function(
   if (is.null(output))     stop("No `output` specified!")
   on_error <- match.arg(on_error)
   .prr_check_hive_names(hive_names)
+  .prr_check_add_columns(add_columns)
   if (!is.null(compact_parquet)) .pc_check_rows(compact_parquet, "compact_parquet")
 
   progress_file <- .prr_prepare_output(output, overwrite, resume)
   success <- FALSE
-  on.exit({ if (isTRUE(success)) unlink(progress_file) }, add = TRUE)
+  on.exit({ if (isTRUE(success)) unlink(.pro_progress_files(output)) }, add = TRUE)
 
   disc      <- .prr_discover_jsons(input_json)
   schema_df <- .prr_infer_schema(
@@ -162,6 +184,7 @@ pro_request_parquet <- function(
   } else NULL
 
   output_files <- .prr_output_paths(disc$jsons, input_json, output, hive_names)
+  .prr_warn_top_key(output_files, output)
 
   # Resume: pages a compacted file already holds are converted, not missing
   if (isTRUE(resume)) {
@@ -293,30 +316,39 @@ pro_request_parquet <- function(
     }
   }
 
-  # Only a wholly successful run clears the sentinel, so `00_in.progress`
+  # Ecosystem standard: dataset marker (with the data fingerprint) and link
+  # table, for complete works conversions only.
+  if (length(failed) == 0L && .prr_is_works(disc$jsons, present_cols)) {
+    .prr_write_standard_files(output)
+  }
+
+  # Only a wholly successful run clears the sentinel, so `_in.progress`
   # marks a partial conversion and can drive `resume`.
   success <- length(failed) == 0L
   invisible(normalizePath(output))
 }
 
-#' Copy each query's record (`_query.json`, `_query_oql.txt`, `_query_oql.html`)
+#' Copy each query's record (`_query.json`, `_query_oql.txt`, `_query.html`)
 #' into its Parquet partition
 #'
 #' @keywords internal
 #' @noRd
 .prr_copy_query_records <- function(input_json, output, hive_names = NULL) {
   records <- list.files(
-    input_json, pattern = "^_quer(y\\.json|y_oql\\.txt|y_oql\\.html|ies_oql\\.txt|ies_oql\\.html)$",
+    input_json, pattern = "^_quer(y\\.json|y_oql\\.txt|y\\.html|y_oql\\.html|ies_oql\\.txt|ies_oql\\.html)$",
     full.names = TRUE, recursive = TRUE
   )
   if (length(records) == 0L) {
     return(invisible(character(0)))
   }
-  # Same leaf -> partition mapping as the page files
+  # Same leaf -> partition mapping as the page files; the summary of a list
+  # (`_queries_oql.*`) stays at the top.
   targets <- file.path(
     dirname(.prr_output_paths(records, input_json, output, hive_names)),
     basename(records)
   )
+  top <- startsWith(basename(records), "_queries_")
+  targets[top] <- file.path(output, basename(records[top]))
   for (d in unique(dirname(targets))) dir.create(d, recursive = TRUE, showWarnings = FALSE)
   file.copy(records, targets, overwrite = TRUE)
   invisible(targets)
@@ -361,7 +393,7 @@ pro_request_parquet <- function(
     if (isTRUE(resume)) {
       unlink(list.files(output, pattern = "\\.part$", recursive = TRUE,
                         full.names = TRUE), force = TRUE)
-      progress_file <- file.path(output, "00_in.progress")
+      progress_file <- file.path(output, "_in.progress")
       if (!file.exists(progress_file)) file.create(progress_file)
       return(progress_file)
     }
@@ -374,7 +406,7 @@ pro_request_parquet <- function(
     unlink(output, recursive = TRUE, force = TRUE)
   }
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
-  progress_file <- file.path(output, "00_in.progress")
+  progress_file <- file.path(output, "_in.progress")
   file.create(progress_file)
   progress_file
 }
@@ -593,6 +625,104 @@ pro_request_parquet <- function(
   invisible(TRUE)
 }
 
+#' Warn when the top partition key is not `query` (ecosystem standard L2)
+#'
+#' @keywords internal
+#' @noRd
+.prr_warn_top_key <- function(output_files, output) {
+  keys <- unique(.prr_top_parts(output_files, output)$key)
+  bad <- setdiff(keys, "query")
+  if (length(bad)) {
+    warning(
+      "The top partition key is `", paste(bad, collapse = "`, `"), "`, not `query`: ",
+      "the dataset does not follow the openalexPro ecosystem standard (L2), and ",
+      "other ecosystem packages may not read it. Use `hive_names` with `NA` or ",
+      "\"query\" first, and no `key=value` names at the top level of the list.",
+      call. = FALSE
+    )
+  }
+  invisible(bad)
+}
+
+#' Partition folders of each output file, relative to `output`
+#'
+#' @keywords internal
+#' @noRd
+.prr_rel_dirs <- function(output_files, output) {
+  rel <- substring(gsub("\\\\", "/", output_files), nchar(gsub("\\\\", "/", output)) + 2L)
+  lapply(strsplit(rel, "/"), utils::head, -1L)
+}
+
+#' Key and value of the top partition folder of each output file
+#'
+#' @keywords internal
+#' @noRd
+.prr_top_parts <- function(output_files, output) {
+  top <- vapply(.prr_rel_dirs(output_files, output), function(d) c(d, "")[1L], "")
+  top <- top[grepl("=", top, fixed = TRUE)]
+  data.frame(key = sub("=.*$", "", top), value = sub("^[^=]*=", "", top), stringsAsFactors = FALSE)
+}
+
+#' Warn about `add_columns` without the `oapro_` prefix (standard S5, L5b)
+#'
+#' @keywords internal
+#' @noRd
+.prr_check_add_columns <- function(add_columns) {
+  bad <- as.character(names(add_columns))
+  bad <- bad[nzchar(bad) & !startsWith(bad, "oapro_")]
+  if (length(bad)) {
+    warning(
+      "`add_columns` names without the `oapro_` prefix: ", paste(bad, collapse = ", "),
+      ". Extra columns should be named `oapro_<name>` (openalexPro ecosystem standard, S5).",
+      call. = FALSE
+    )
+  }
+  invisible(bad)
+}
+
+#' Is the converted query a works query?
+#'
+#' From the `_query.json` record; without one, from the columns.
+#'
+#' @keywords internal
+#' @noRd
+.prr_is_works <- function(jsons, present_cols) {
+  entity <- .prr_query_entity(jsons)
+  if (!is.null(entity)) return(identical(entity, "works"))
+  all(c("id", "publication_year") %in% present_cols)
+}
+
+#' Write `_dataset.json` and the (empty) link table of the ecosystem standard
+#'
+#' The link table goes to `links/` next to `output`, one partition per top
+#' partition. Its old partitions of these queries are replaced.
+#'
+#' @keywords internal
+#' @noRd
+.prr_write_standard_files <- function(output) {
+  # all data files, also those of an earlier run completed with `resume`
+  output_files <- list.files(output, "\\.parquet$", recursive = TRUE, full.names = TRUE)
+  parts <- .prr_top_parts(output_files, output)
+  links <- file.path(dirname(normalizePath(output)), "links")
+  empty <- data.frame(origin = character(), target = character(),
+                      link_type = character(), relation = character())
+  for (v in unique(parts$value)) {
+    openalexStandard::write_links(empty, links, v, corpus_ids = character())
+  }
+  # all keys, top level first
+  keys <- unique(sub("=.*$", "", unlist(.prr_rel_dirs(output_files, output))))
+  openalexStandard::write_dataset_json(
+    output, "openalexPro", utils::packageVersion("openalexPro"), prefix = "oapro",
+    id_format = "https://openalex.org/<id>", partition_keys = keys
+  )
+}
+
+#' The progress files of a conversion into `dir` (`00_in.progress` before 0.20.0)
+#'
+#' @keywords internal
+#' @noRd
+.pro_progress_files <- function(dir) file.path(dir, c("_in.progress", "00_in.progress"))
+
 #' @keywords internal
 #' @noRd
 .prr_output_paths <- function(jsons, input_json, output, hive_names = NULL) {
@@ -615,7 +745,8 @@ pro_request_parquet <- function(
     } else {
       character(0L)
     }
-    if (length(rel_parts) == 0L) return(file.path(output, fname))
+    # A single query (pages at the top of `input_json`): `query=query/`
+    if (length(rel_parts) == 0L) return(file.path(output, "query=query", fname))
     hive_dirs <- mapply(
       function(d, v) {
         # A query named `key=value` supplies its own partition key, unless

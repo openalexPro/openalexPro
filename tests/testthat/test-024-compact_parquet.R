@@ -35,12 +35,15 @@ ids_in_order <- function(dir) {
 
 w <- function(i) paste0("https://openalex.org/W", i)
 
+# A single query is written to `query=query/` (ecosystem standard)
+part <- function(pq) file.path(pq, "query=query")
+
 test_that("by default nothing is compacted: one file per page, as before", {
   tmp <- withr::local_tempdir()
   write_pages(file.path(tmp, "json"), c(2, 2, 1))
   convert(file.path(tmp, "json"), file.path(tmp, "pq"))
   expect_setequal(
-    list.files(file.path(tmp, "pq")),
+    list.files(part(file.path(tmp, "pq"))),
     c("_query.json", sprintf("results_page_%d.parquet", 1:3))
   )
 })
@@ -52,13 +55,13 @@ test_that("compact_parquet combines whole pages in download order, at most n rec
   convert(file.path(tmp, "json"), pq, compact_parquet = 5)
   # pages 1-2 (4 records); pages 3-5 (5 records)
   expect_setequal(
-    list.files(pq, all.files = TRUE, no.. = TRUE),
+    list.files(part(pq), all.files = TRUE, no.. = TRUE),
     c("_query.json", "results_pages_1-2.parquet", "results_pages_3-5.parquet")
   )
-  expect_equal(ids_in_order(pq), w(1:9))
-  expect_equal(nrow(arrow::read_parquet(file.path(pq, "results_pages_3-5.parquet"))), 5L)
+  expect_equal(ids_in_order(part(pq)), w(1:9))
+  expect_equal(nrow(arrow::read_parquet(file.path(part(pq), "results_pages_3-5.parquet"))), 5L)
   # columns unchanged, `page` kept
-  d <- dplyr::collect(arrow::open_dataset(pq))
+  d <- dplyr::collect(arrow::open_dataset(part(pq)))
   expect_setequal(names(d), c("id", "title", "publication_year", "page"))
   expect_equal(sort(as.integer(d$page)), c(1, 1, 2, 2, 3, 3, 4, 4, 5))
 })
@@ -69,10 +72,10 @@ test_that("a page with more records than the limit gets a file of its own", {
   pq <- file.path(tmp, "pq")
   convert(file.path(tmp, "json"), pq, compact_parquet = 2)
   expect_setequal(
-    list.files(pq, "\\.parquet$"),
+    list.files(part(pq), "\\.parquet$"),
     c("results_pages_1-1.parquet", "results_pages_2-3.parquet")
   )
-  expect_equal(ids_in_order(pq), w(1:5))
+  expect_equal(ids_in_order(part(pq)), w(1:5))
 })
 
 test_that("each query is compacted on its own; partitions and query files intact", {
@@ -97,22 +100,22 @@ test_that("an interrupted compaction is completed by running it again", {
   convert(file.path(tmp, "json"), pq)
   keep <- file.path(tmp, "keep")
   dir.create(keep)
-  file.copy(list.files(pq, "^results_page_", full.names = TRUE), keep)
+  file.copy(list.files(part(pq), "^results_page_", full.names = TRUE), keep)
   pro_compact_parquet(pq, rows = 4, verbose = FALSE)
   # killed after the first file was renamed but before its pages were
   # deleted, and while the second file was being written
-  file.remove(file.path(pq, "results_pages_3-4.parquet"))
-  file.copy(list.files(keep, full.names = TRUE), pq)
-  writeLines("half a file", file.path(pq, "results_pages_3-4.parquet.part"))
+  file.remove(file.path(part(pq), "results_pages_3-4.parquet"))
+  file.copy(list.files(keep, full.names = TRUE), part(pq))
+  writeLines("half a file", file.path(part(pq), "results_pages_3-4.parquet.part"))
 
   # with another size: pages 1-2 are in a file already, only 3 and 4 remain
   pro_compact_parquet(pq, rows = 2, verbose = FALSE)
   expect_setequal(
-    list.files(pq, all.files = TRUE, no.. = TRUE),
+    list.files(part(pq), all.files = TRUE, no.. = TRUE),
     c("_query.json", "results_pages_1-2.parquet", "results_pages_3-3.parquet",
       "results_pages_4-4.parquet")
   )
-  expect_equal(ids_in_order(pq), w(1:8))
+  expect_equal(ids_in_order(part(pq)), w(1:8))
 })
 
 test_that("resume does not convert compacted pages again", {
@@ -123,8 +126,8 @@ test_that("resume does not convert compacted pages again", {
   # the JSON is still there (delete_input = FALSE); with and without compaction
   for (compact in list(NULL, 4)) {
     convert(file.path(tmp, "json"), pq, resume = TRUE, compact_parquet = compact)
-    expect_setequal(list.files(pq, "\\.parquet$"), c("results_pages_1-2.parquet", "results_pages_3-3.parquet"))
-    expect_equal(ids_in_order(pq), w(1:6))
+    expect_setequal(list.files(part(pq), "\\.parquet$"), c("results_pages_1-2.parquet", "results_pages_3-3.parquet"))
+    expect_equal(ids_in_order(part(pq)), w(1:6))
   }
 })
 
@@ -137,9 +140,9 @@ test_that("a compaction that fails warns and keeps the page files", {
     convert(file.path(tmp, "json"), pq, compact_parquet = 10),
     "Could not compact .*disk full"
   )
-  expect_setequal(list.files(pq), c("_query.json", "results_page_1.parquet", "results_page_2.parquet"))
+  expect_setequal(list.files(part(pq)), c("_query.json", "results_page_1.parquet", "results_page_2.parquet"))
   # the conversion itself completed
-  expect_false(file.exists(file.path(pq, "00_in.progress")))
+  expect_false(any(file.exists(file.path(pq, c("_in.progress", "00_in.progress")))))
 })
 
 test_that("compaction checks its input before touching anything", {
@@ -158,7 +161,7 @@ test_that("compaction checks its input before touching anything", {
   file.remove(file.path(pq, "00_in.progress"))
   dir.create(file.path(tmp, "pq_id_idx"))
   expect_error(pro_compact_parquet(pq, rows = 10), "openalexSnapshot index exists")
-  expect_true(file.exists(file.path(pq, "results_page_1.parquet")))
+  expect_true(file.exists(file.path(part(pq), "results_page_1.parquet")))
 })
 
 test_that("pro_fetch passes compact_parquet on, and does not compact by default", {
@@ -173,9 +176,9 @@ test_that("pro_fetch passes compact_parquet on, and does not compact by default"
   url <- "https://api.openalex.org/works?filter=type:article"
   tmp <- withr::local_tempdir()
   pro_fetch(via = "url", url, project_folder = file.path(tmp, "default"), progress = FALSE)
-  expect_true(file.exists(file.path(tmp, "default", "parquet", "results_page_1.parquet")))
+  expect_true(file.exists(file.path(tmp, "default", "parquet", "query=query", "results_page_1.parquet")))
   pro_fetch(via = "url", url, project_folder = file.path(tmp, "compact"), progress = FALSE, compact_parquet = 10)
-  expect_equal(list.files(file.path(tmp, "compact", "parquet"), "\\.parquet$"), "results_pages_1-1.parquet")
+  expect_equal(list.files(file.path(tmp, "compact", "parquet", "query=query"), "\\.parquet$"), "results_pages_1-1.parquet")
 })
 
 test_that("download order is kept across many pages", {
@@ -184,6 +187,6 @@ test_that("download order is kept across many pages", {
   write_pages(file.path(tmp, "json"), rep(50, 60))
   pq <- file.path(tmp, "pq")
   convert(file.path(tmp, "json"), pq, compact_parquet = 1000)
-  expect_equal(length(list.files(pq, "\\.parquet$")), 3L)
-  expect_equal(ids_in_order(pq), w(1:3000))
+  expect_equal(length(list.files(part(pq), "\\.parquet$")), 3L)
+  expect_equal(ids_in_order(part(pq)), w(1:3000))
 })

@@ -85,7 +85,7 @@ Each query gets a folder \verb{<project_folder>/<name>.collection/} with
 \item{\verb{_collection.json}}{the query (URL, OQL, OQO), the collection
 (\code{collection_id}, \code{display_name}, \code{entity_type}, \code{member_count}, ...),
 each import, the credits used and the \code{select} that was downloaded.}
-\item{\verb{_query_oql.txt}, \verb{_query_oql.html}}{the query in readable OQL.}
+\item{\verb{_query_oql.txt}, \verb{_query.html}}{the query in readable OQL.}
 \item{\verb{_parts.parquet}}{for a list of queries in one collection (see
 \strong{Several queries in one collection}): the name and URL of each query.
 \verb{_collection.json} then holds no queries, so it stays small however

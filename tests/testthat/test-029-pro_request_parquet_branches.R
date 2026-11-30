@@ -96,7 +96,7 @@ test_that("empty results get the columns of the queried entity's baseline", {
   # DuckDB cannot unnest an empty array, so the runtime inference fails
   expect_match(msgs, "Schema inference failed", all = FALSE)
   expect_match(msgs, "using the baseline schema for entity 'authors'", all = FALSE)
-  expect_true(file.exists(file.path(out, "_query.json")))
+  expect_true(file.exists(file.path(out, "query=query", "_query.json")))
 })
 
 test_that(".prr_query_entity finds no entity in a root-endpoint (OQL) URL", {
@@ -114,7 +114,7 @@ test_that("a page that fails to convert is reported and its input kept", {
   out <- file.path(dirname(input), "pq")
   # A non-empty directory where the `.part` sidecar of page 2 goes makes its
   # COPY fail (and is not removed by the clean-up of the sidecar)
-  part <- file.path(out, "results_page_2.parquet.part")
+  part <- file.path(out, "query=query", "results_page_2.parquet.part")
   dir.create(part, recursive = TRUE)
   writeLines("x", file.path(part, "blocker"))
   msgs <- character(0)
@@ -131,9 +131,9 @@ test_that("a page that fails to convert is reported and its input kept", {
   )
   expect_match(msgs, "Failed to convert results_page_2.json", all = FALSE)
   expect_true(dir.exists(input)) # not deleted: it holds the failed page
-  expect_true(file.exists(file.path(out, "00_in.progress")))
-  expect_true(file.exists(file.path(out, "results_page_1.parquet")))
-  expect_false(file.exists(file.path(out, "results_page_2.parquet")))
+  expect_true(file.exists(file.path(out, "_in.progress")))
+  expect_true(file.exists(file.path(out, "query=query", "results_page_1.parquet")))
+  expect_false(file.exists(file.path(out, "query=query", "results_page_2.parquet")))
 })
 
 test_that(".prr_report_failures shows at most 10 files", {
@@ -188,9 +188,9 @@ test_that("files failing in a parallel run are retried sequentially", {
   expect_equal(calls[[3]]$memory_limit, "2GB")
   expect_null(calls[[3]]$threads)
   expect_equal(calls[[1]]$memory_limit, "1GB")
-  expect_setequal(list.files(out, "\\.parquet$"),
+  expect_setequal(list.files(file.path(out, "query=query"), "\\.parquet$"),
                   c("results_page_1.parquet", "results_page_2.parquet"))
-  expect_false(file.exists(file.path(out, "00_in.progress")))
+  expect_false(file.exists(file.path(out, "_in.progress")))
 })
 
 test_that("pro_request_parquet warns when delete_input cannot delete the input", {
@@ -207,5 +207,5 @@ test_that("pro_request_parquet warns when delete_input cannot delete the input",
     "Could not delete `input_json` \\(.*json\\); 0 file\\(s\\) left behind"
   )
   expect_true(dir.exists(input))
-  expect_length(list.files(out, "\\.parquet$"), 2L) # the conversion itself succeeded
+  expect_length(list.files(file.path(out, "query=query"), "\\.parquet$"), 2L) # the conversion itself succeeded
 })

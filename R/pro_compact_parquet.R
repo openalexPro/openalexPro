@@ -34,7 +34,7 @@
 #'
 #' @details
 #' - Each query's partition (`query=<name>/`) is compacted on its own; its
-#'   `_query.json` and `_query_oql.*` files stay.
+#'   `_query.json`, `_query.html` and `_query_oql.txt` files stay.
 #' - A compacted file holds whole consecutive pages, in download order, and is
 #'   named after them: pages 1 to 1250 become `results_pages_1-1250.parquet`.
 #'   A page with more than `rows` records becomes a file of its own. The
@@ -74,9 +74,9 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
   if (!dir.exists(parquet_dir)) {
     stop("`parquet_dir` does not exist: ", parquet_dir, call. = FALSE)
   }
-  if (file.exists(file.path(parquet_dir, "00_in.progress"))) {
+  if (any(file.exists(.pro_progress_files(parquet_dir)))) {
     stop(
-      "The conversion into ", parquet_dir, " is not complete (00_in.progress). ",
+      "The conversion into ", parquet_dir, " is not complete (_in.progress). ",
       "Complete it with `resume = TRUE` first.",
       call. = FALSE
     )
