@@ -107,14 +107,14 @@ pro_fetch <- function(
   }
   dir.create(project_folder, recursive = TRUE, showWarnings = FALSE)
 
-  subdirs  <- c("json", "parquet")
+  subdirs  <- c("json", "parquet", "links")
   existing <- subdirs[dir.exists(file.path(project_folder, subdirs))]
   parquet_dir <- file.path(project_folder, "parquet")
 
   # Resume: a parquet folder without its sentinel is a finished run (the json
   # may already be gone through `delete_input`), so there is nothing to do.
   if (isTRUE(resume) && dir.exists(parquet_dir) &&
-      !file.exists(file.path(parquet_dir, "00_in.progress"))) {
+      !any(file.exists(.pro_progress_files(parquet_dir)))) {
     return(invisible(normalizePath(parquet_dir)))
   }
 

@@ -33,13 +33,16 @@ Imports:
     httr2 (>= 1.0.0),
     jqr,
     jsonlite,
+    openalexStandard,
     progressr,
     rlang
 Additional_repositories: 
-    https://ropensci.r-universe.dev
+    https://ropensci.r-universe.dev,
+    https://openalexpro.r-universe.dev
 Suggests: 
     keyring,
     knitr,
+    openalexAPI,
     openalexR (>= 1.4.0),
     rmarkdown,
     quarto,
@@ -49,5 +52,9 @@ Suggests:
     withr
 Encoding: UTF-8
 VignetteBuilder: quarto
+Remotes:
+    openalexPro/openalexAPI,
+    openalexStandard=openalexPro/openalexPro_Ecosystem/pkg/openalexStandard
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
+Config/openalexPro/standard: 0.1
