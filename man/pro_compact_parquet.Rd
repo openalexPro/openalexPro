@@ -34,7 +34,7 @@ works records; newer works with abstracts and long reference lists are
 larger).
 \itemize{
 \item Each query's partition (\verb{query=<name>/}) is compacted on its own; its
-\verb{_query.json} and \verb{_query_oql.*} files stay.
+\verb{_query.json}, \verb{_query.html} and \verb{_query_oql.txt} files stay.
 \item A compacted file holds whole consecutive pages, in download order, and is
 named after them: pages 1 to 1250 become \verb{results_pages_1-1250.parquet}.
 A page with more than \code{rows} records becomes a file of its own. The

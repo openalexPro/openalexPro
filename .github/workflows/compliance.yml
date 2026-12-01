@@ -1,0 +1,10 @@
+# Compliance with the openalexPro ecosystem standard (STANDARD.md).
+# A PR fails when it breaks a MUST rule.
+on:
+  pull_request:
+    branches: [main, dev]
+jobs:
+  compliance:
+    uses: openalexPro/openalexPro_Ecosystem/.github/workflows/compliance-check.yml@main
+    with:
+      fail-on: must

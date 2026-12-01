@@ -1,6 +1,6 @@
 library(testthat)
 
-# The readable OQL files (_query_oql.txt / _query_oql.html) written next to
+# The readable OQL files (_query_oql.txt / _query.html) written next to
 # _query.json. OpenAlex is mocked: a list page that echoes the query it ran
 # (meta$x_query), and /query, which renders an OQO as OQL and translates OQL
 # back to an OQO.
@@ -72,7 +72,7 @@ test_that("an OQL that does not translate back to the same query is marked", {
   httr2::local_mocked_responses(mock_api(oql_nature, back_oqo = lossy))
   out <- download()
   expect_match(readLines(file.path(out, "_query_oql.txt"))[3], "^# Not exact: .*OQO in _query.json")
-  expect_match(paste(readLines(file.path(out, "_query_oql.html")), collapse = "\n"),
+  expect_match(paste(readLines(file.path(out, "_query.html")), collapse = "\n"),
                'class="note inexact"')
 })
 
@@ -89,7 +89,7 @@ test_that("without /query the OQL echoed by the API is used, marked as not check
 test_that("the HTML highlights keywords, links OpenAlex IDs and is self-contained", {
   httr2::local_mocked_responses(mock_api(oql_nature))
   out <- download()
-  html <- paste(readLines(file.path(out, "_query_oql.html")), collapse = "\n")
+  html <- paste(readLines(file.path(out, "_query.html")), collapse = "\n")
   expect_match(html, '<span class="kw">where</span>', fixed = TRUE)
   expect_match(html, '<a class="label" href="https://openalex.org/S137773608" title="S137773608">Nature</a>', fixed = TRUE)
   expect_match(html, '<span class="label" title="article">article</span>', fixed = TRUE)
@@ -113,7 +113,7 @@ test_that("the readable files are carried into the parquet partition", {
   pro_fetch(via = "url", list(nature = "https://api.openalex.org/works?filter=type:article,primary_location.source.id:S137773608"),
             project_folder = tmp, progress = FALSE, enrich = FALSE)
   part <- file.path(tmp, "parquet", "query=nature")
-  expect_true(all(file.exists(file.path(part, c("_query.json", "_query_oql.txt", "_query_oql.html")))))
+  expect_true(all(file.exists(file.path(part, c("_query.json", "_query_oql.txt", "_query.html")))))
   # still only the pages are data
   expect_equal(sort(dplyr::collect(arrow::open_dataset(file.path(tmp, "parquet")))$id), c("W1", "W2"))
 })

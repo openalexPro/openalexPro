@@ -1,7 +1,7 @@
 # query_text.R ----------------------------------------------------------------
 #
 # Human-readable record of each query, for methods sections and supplements:
-# `_query_oql.txt` (plain text) and `_query_oql.html` (self-contained, keywords
+# `_query_oql.txt` (plain text) and `_query.html` (self-contained, keywords
 # highlighted), next to `_query.json`.
 #
 # The OQL is OpenAlex's own rendering of the OQO that actually ran. OpenAlex's
@@ -10,7 +10,7 @@
 # files say whether the printed OQL reproduces the query exactly, or is only a
 # readable description (then the OQO in `_query.json` is the exact query).
 
-#' Write `_query_oql.txt` and `_query_oql.html` for a downloaded query
+#' Write `_query_oql.txt` and `_query.html` for a downloaded query
 #'
 #' Best effort: uses two free `/query` calls; if OpenAlex cannot be reached the
 #' files are written from `oql_fallback` and marked as not checked. Never
@@ -55,7 +55,7 @@
       writeLines(.oql_text(oql, info), file.path(output, "_query_oql.txt"))
       writeLines(
         .oql_html(oql, info, oqo, query_url),
-        file.path(output, "_query_oql.html")
+        file.path(output, "_query.html")
       )
     },
     error = function(e) invisible(NULL)

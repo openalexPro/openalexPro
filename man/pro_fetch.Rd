@@ -107,7 +107,10 @@ level of a list of queries: \code{c("topic", "year")} writes
 level and \code{query_l2}, \code{query_l3}, ... below it; \code{NA} keeps the default of
 that level. A query named \code{key=value} (e.g. \code{"year=2020"}) supplies its
 own key, unless \code{hive_names} names one for that level. Keys must be unique and made of letters, digits and \verb{_}. Use
-the same value when resuming, or the files are converted again.}
+the same value when resuming, or the files are converted again.
+The ecosystem standard requires \code{query} as the first key: another first
+key (from \code{hive_names} or a top-level name \code{key=value}) gives a warning,
+and the dataset is written but not compliant.}
 }
 \value{
 Invisibly, the normalised path of the \code{parquet} subfolder

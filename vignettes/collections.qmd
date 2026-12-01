@@ -107,7 +107,7 @@ Each query gets its own folder, `<project_folder>/<name>.collection/`:
 proj/coral bleaching 2024.collection/
 ├── _collection.json        query, collection ID, members, imports, credits, select
 ├── _query_oql.txt          the query in readable OQL
-├── _query_oql.html
+├── _query.html
 ├── members/parquet/members.parquet   id, added_at
 └── records/                only when select asks for more than "id" (pro_fetch layout)
 ```
