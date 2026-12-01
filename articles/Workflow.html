@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/vignettes/Workflow.qmd" class="external-link"><code>vignettes/Workflow.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/vignettes/Workflow.qmd" class="external-link"><code>vignettes/Workflow.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -631,7 +631,7 @@
 <li>Indexes built by <code>openalexSnapshot</code> point to files and row numbers: <code><a href="../reference/pro_compact_parquet.html">pro_compact_parquet()</a></code> stops if such an index exists next to the dataset.</li>
 </ul></section><section class="level2"><h3 id="progress-tracking">Progress Tracking<a class="anchor" aria-label="anchor" href="#progress-tracking"></a>
 </h3>
-<p>All functions create a <code>00_in.progress</code> file during processing:</p>
+<p>Downloads create a <code>00_in.progress</code> file in the JSON folder during processing, and the conversion to Parquet an <code>_in.progress</code> file in the dataset (named <code>00_in.progress</code> before openalexPro 0.20.0):</p>
 <div class="cell" data-layout-align="default">
 <div class="cell-output-display">
 <div>

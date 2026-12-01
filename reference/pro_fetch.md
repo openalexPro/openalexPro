@@ -155,7 +155,10 @@ pro_fetch(
   default of that level. A query named `key=value` (e.g. `"year=2020"`)
   supplies its own key, unless `hive_names` names one for that level.
   Keys must be unique and made of letters, digits and `_`. Use the same
-  value when resuming, or the files are converted again.
+  value when resuming, or the files are converted again. The ecosystem
+  standard requires `query` as the first key: another first key (from
+  `hive_names` or a top-level name `key=value`) gives a warning, and the
+  dataset is written but not compliant.
 
 ## Value
 

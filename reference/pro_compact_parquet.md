@@ -46,7 +46,7 @@ works records; newer works with abstracts and long reference lists are
 larger).
 
 - Each query's partition (`query=<name>/`) is compacted on its own; its
-  `_query.json` and `_query_oql.*` files stay.
+  `_query.json`, `_query.html` and `_query_oql.txt` files stay.
 
 - A compacted file holds whole consecutive pages, in download order, and
   is named after them: pages 1 to 1250 become

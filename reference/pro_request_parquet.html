@@ -13,7 +13,7 @@ Parquet file using DuckDB, with no intermediate JSONL on disk."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ Parquet file using DuckDB, with no intermediate JSONL on disk."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Convert JSON files from pro_request() directly to Apache Parquet</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/R/pro_request_parquet.R" class="external-link"><code>R/pro_request_parquet.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_request_parquet.R" class="external-link"><code>R/pro_request_parquet.R</code></a></small>
       <div class="d-none name"><code>pro_request_parquet.Rd</code></div>
     </div>
 
@@ -93,8 +93,11 @@ Parquet file using DuckDB, with no intermediate JSONL on disk.</p>
 
 <dt id="arg-add-columns">add_columns<a class="anchor" aria-label="anchor" href="#arg-add-columns"></a></dt>
 <dd><p>Named list of scalar constant columns to embed in every
-output record (e.g. <code>list(query = "my_filter")</code>).  Values are embedded as
-SQL string literals; only character scalars are supported.</p></dd>
+output record (e.g. <code>list(oapro_topic = "coral reefs")</code>).  Values are
+embedded as SQL string literals; only character scalars are supported.
+Names should start with <code>oapro_</code>, the registered prefix of openalexPro
+for extra columns; other names give a warning (and break the ecosystem
+standard, which also reserves <code>query</code>, <code>query_l2</code>, ... for the partitions).</p></dd>
 
 
 <dt id="arg-overwrite">overwrite<a class="anchor" aria-label="anchor" href="#arg-overwrite"></a></dt>
@@ -202,7 +205,10 @@ level of a list of queries: <code>c("topic", "year")</code> writes
 level and <code>query_l2</code>, <code>query_l3</code>, ... below it; <code>NA</code> keeps the default of
 that level. A query named <code>key=value</code> (e.g. <code>"year=2020"</code>) supplies its
 own key, unless <code>hive_names</code> names one for that level. Keys must be unique and made of letters, digits and <code>_</code>. Use
-the same value when resuming, or the files are converted again.</p></dd>
+the same value when resuming, or the files are converted again.
+The ecosystem standard requires <code>query</code> as the first key: another first
+key (from <code>hive_names</code> or a top-level name <code>key=value</code>) gives a warning,
+and the dataset is written but not compliant.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -230,11 +236,23 @@ the file is a bare JSON object.  All three formats are handled automatically.</p
     <h2 id="output-layout">Output layout<a class="anchor" aria-label="anchor" href="#output-layout"></a></h2>
 
 
-<p>The subdirectory structure of <code>input_json</code> is preserved, with hive-partition
+<p>The output follows the openalexPro ecosystem standard
+(<a href="https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md" class="external-link">STANDARD.md</a>).
+The subdirectory structure of <code>input_json</code> is preserved, with hive-partition
 naming (<code>query=&lt;name&gt;/</code>, <code>query_l2=&lt;name&gt;/</code>, ...) so that Arrow/DuckDB can
-read the result as a partitioned dataset.  A <code>page</code> column is added to each
+read the result as a partitioned dataset. A single query (not a list) is
+written to <code>query=query/</code>. A <code>page</code> column is added to each
 record with a value derived from the source filename (or subdirectory for
 multi-query inputs).</p>
+<p>For works, a successful conversion also writes</p><ul><li><p><code>_dataset.json</code> in <code>output</code>: the writer, the id format and a fingerprint
+of the data, which changes only when the data change (track this file,
+not the folder, e.g. in <code>targets</code> pipelines);</p></li>
+<li><p>the link table <code>links/query=&lt;name&gt;/data.parquet</code> next to <code>output</code> (a
+sibling folder, <code>&lt;project_folder&gt;/links/</code> for <code><a href="pro_fetch.html">pro_fetch()</a></code>), one
+partition per query. It has no rows: citations stay in
+<code>referenced_works</code>.</p></li>
+</ul><p>While the conversion runs, <code>output</code> holds a file <code>_in.progress</code> (before
+0.20.0: <code>00_in.progress</code>), removed when it completes.</p>
 <p>With <code>compact_parquet</code>, the page files of each query are combined into
 files of up to that many records after the conversion (see
 <code><a href="pro_compact_parquet.html">pro_compact_parquet()</a></code>).</p>

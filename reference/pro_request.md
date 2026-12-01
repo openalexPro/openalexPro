@@ -148,7 +148,7 @@ single page of at most 50 results.
 Each query directory also gets a record of the query: `_query.json` (the
 URL, how it was sent, the query as OpenAlex ran it as OQL and OQO,
 records, requests, credits, cost, time), and for papers `_query_oql.txt`
-and a formatted, self-contained `_query_oql.html` with the query in
+and a formatted, self-contained `_query.html` with the query in
 OpenAlex's readable query language (OQL). The OQL is translated back and
 compared with the query that ran; the files say whether it reproduces it
 exactly. Single records get only `_query.json`. For a list of queries,

@@ -37,6 +37,9 @@
   from the `authorships` and `publication_year` columns in OpenAlex
   works data.
 
+- [`oapro_example_corpus()`](https://openalexpro.github.io/openalexPro/reference/oapro_example_corpus.md)
+  : Write a small example corpus (openalexPro ecosystem standard, P7)
+
 - [`opt_api_key()`](https://openalexpro.github.io/openalexPro/reference/opt_api_key.md)
   : Get API key for OpenAlex API
 

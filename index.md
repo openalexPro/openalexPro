@@ -179,7 +179,7 @@ suite compares complete result sets), checked before any credits are
 spent, no URL length limit (so `pro_query(..., chunk_limit = 200)` for
 DOI and ID lists), and the exact query recorded in a `_query.json` per
 query together with its cost. For papers, each query also gets
-`_query_oql.txt` and a formatted `_query_oql.html` with the query in
+`_query_oql.txt` and a formatted `_query.html` with the query in
 OpenAlex’s readable query language (OQL), checked to reproduce the query
 exactly; for a list of queries, `_queries_oql.txt` / `_queries_oql.html`
 summarise them all for a supplement.
@@ -308,6 +308,14 @@ pro_fetch(query_url = queries, project_folder = "by_year")
 # Parquet partitions: by_year/parquet/query=year_2022/ and query=year_2023/
 arrow::open_dataset("by_year/parquet") |> dplyr::filter(query == "year_2022")
 ```
+
+A single query (not a list) goes to `parquet/query=query/`. The output
+follows the [openalexPro ecosystem
+standard](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md):
+`parquet/_dataset.json` identifies and fingerprints the dataset (track
+it, e.g. in `targets`, instead of the folder), and `links/` next to
+`parquet/` holds the (empty) link table, so openalexAPI and the other
+ecosystem packages read it without special handling.
 
 An interrupted download can be completed with `resume = TRUE`: only the
 queries that did not finish are fetched again.

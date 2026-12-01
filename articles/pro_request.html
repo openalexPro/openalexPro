@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/vignettes/pro_request.qmd" class="external-link"><code>vignettes/pro_request.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/vignettes/pro_request.qmd" class="external-link"><code>vignettes/pro_request.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -230,6 +230,7 @@
 </tr>
 </tbody>
 </table>
+<p>A single query (not a list) is written to <code>query=query/</code>. The first key is always <code>query</code>, as the <a href="https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md" class="external-link">openalexPro ecosystem standard</a> requires; another one (from <code>hive_names</code> or a top-level name <code>key=value</code>) is still written, with a warning.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Build a nested query list manually</span></span>
@@ -380,7 +381,7 @@ get works where full text has (microbio*)
   and source is [Nature](S137773608)
   and published in 2020</code></pre>
 </li>
-<li><p><code>_query_oql.html</code>: the same, nicely formatted with highlighted keywords and OpenAlex IDs linked to their records; self-contained (no scripts, no external resources), with the exact OQO and the request URL in collapsible sections.</p></li>
+<li><p><code>_query.html</code>: the same, nicely formatted with highlighted keywords and OpenAlex IDs linked to their records; self-contained (no scripts, no external resources), with the exact OQO and the request URL in collapsible sections.</p></li>
 </ul>
 <p>The OQL is OpenAlex’s own rendering of the query that ran. Because that rendering can be lossy in some details, it is translated back and compared: the header says <strong>Exact</strong> if the printed OQL reproduces the query, otherwise <strong>Not exact</strong> (then the OQO in <code>_query.json</code> is the exact query) or <strong>Not checked</strong> (if OpenAlex’s free <code>/query</code> endpoint could not be reached). Single records (<code>works/W123</code>) get no OQL files. Like <code>_query.json</code>, both files are copied into the Parquet partition.</p>
 <p>For a list of queries, <code>_queries_oql.txt</code> and <code>_queries_oql.html</code> at the top of the output summarise all queries for a supplement: in the order of the list, each query’s name, number of records, whether its OQL is exact, and the OQL itself, with totals (records, credits, cost) in the header; the HTML adds an overview table linking to each query. Queries skipped by <code>resume = TRUE</code> are included, failed ones are listed as “Not downloaded”. Both files are copied to the top of the Parquet folder.</p>
@@ -883,7 +884,8 @@ get works where full text has (microbio*)
 <td><code>add_columns</code></td>
 <td>list</td>
 <td><code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code></td>
-<td>Named character scalars added as constant columns</td>
+<td>Named character scalars added as constant columns; names should start with <code>oapro_</code>
+</td>
 </tr>
 <tr class="even">
 <td><code>overwrite</code></td>
@@ -971,18 +973,18 @@ get works where full text has (microbio*)
 <div>
 
 <pre class="mermaid mermaid-js">flowchart TD
-    Start([pro_request_parquet]) --&gt; Prepare[Prepare output:&lt;br/&gt;overwrite / resume&lt;br/&gt;create 00_in.progress]
+    Start([pro_request_parquet]) --&gt; Prepare[Prepare output:&lt;br/&gt;overwrite / resume&lt;br/&gt;create _in.progress]
     Prepare --&gt; Discover[Find JSON files&lt;br/&gt;results / group_by / single]
     Discover --&gt; Infer[Infer schema from&lt;br/&gt;up to 20 sampled files]
     Infer --&gt; Baseline[Resolve ambiguous types&lt;br/&gt;with baseline schema]
     Baseline --&gt; Convert[Convert each file&lt;br/&gt;DuckDB COPY to .part&lt;br/&gt;rename on success]
     Convert --&gt; Failed{Any file&lt;br/&gt;failed?}
-    Failed --&gt;|No| Done[Delete input if&lt;br/&gt;delete_input = TRUE&lt;br/&gt;remove 00_in.progress]
+    Failed --&gt;|No| Done[Delete input if&lt;br/&gt;delete_input = TRUE&lt;br/&gt;remove _in.progress]
     Failed --&gt;|Yes, workers &gt; 1| Retry[Retry failed files&lt;br/&gt;sequentially, full memory]
     Failed --&gt;|Yes, sequential| OnError
     Retry --&gt; Still{Still failing?}
     Still --&gt;|No| Done
-    Still --&gt;|Yes| OnError[on_error:&lt;br/&gt;error / warn / ignore&lt;br/&gt;keep input and 00_in.progress]
+    Still --&gt;|Yes| OnError[on_error:&lt;br/&gt;error / warn / ignore&lt;br/&gt;keep input and _in.progress]
     Done --&gt; Return([Return output path])
     OnError --&gt; Return
 
@@ -1057,7 +1059,7 @@ get works where full text has (microbio*)
 <ul>
 <li>Every file is written to a <code>.part</code> sidecar and renamed only on success, so a Parquet file that exists is always complete.</li>
 <li>With <code>workers &gt; 1</code>, files that fail (typically from memory pressure on large, deeply nested pages) are retried once, sequentially and with the whole memory budget.</li>
-<li>Files that still fail are handled according to <code>on_error</code>: <code>"error"</code> (default) stops and names them, <code>"warn"</code> warns and returns, <code>"ignore"</code> is silent. In every case the JSON input is kept and <code>00_in.progress</code> stays in <code>output</code>.</li>
+<li>Files that still fail are handled according to <code>on_error</code>: <code>"error"</code> (default) stops and names them, <code>"warn"</code> warns and returns, <code>"ignore"</code> is silent. In every case the JSON input is kept and <code>_in.progress</code> stays in <code>output</code>.</li>
 <li>
 <code>resume = TRUE</code> keeps an existing <code>output</code> and converts only the files that are missing:</li>
 </ul>

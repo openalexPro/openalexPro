@@ -13,7 +13,7 @@ files are written."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ files are written."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Fetch and convert OpenAlex data to Parquet</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/R/pro_fetch.R" class="external-link"><code>R/pro_fetch.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_fetch.R" class="external-link"><code>R/pro_fetch.R</code></a></small>
       <div class="d-none name"><code>pro_fetch.Rd</code></div>
     </div>
 
@@ -200,7 +200,10 @@ level of a list of queries: <code>c("topic", "year")</code> writes
 level and <code>query_l2</code>, <code>query_l3</code>, ... below it; <code>NA</code> keeps the default of
 that level. A query named <code>key=value</code> (e.g. <code>"year=2020"</code>) supplies its
 own key, unless <code>hive_names</code> names one for that level. Keys must be unique and made of letters, digits and <code>_</code>. Use
-the same value when resuming, or the files are converted again.</p></dd>
+the same value when resuming, or the files are converted again.
+The ecosystem standard requires <code>query</code> as the first key: another first
+key (from <code>hive_names</code> or a top-level name <code>key=value</code>) gives a warning,
+and the dataset is written but not compliant.</p></dd>
 
 </dl></div>
     <div class="section level2">

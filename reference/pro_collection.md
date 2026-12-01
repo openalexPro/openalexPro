@@ -118,7 +118,7 @@ Each query gets a folder `<project_folder>/<name>.collection/` with
   `display_name`, `entity_type`, `member_count`, ...), each import, the
   credits used and the `select` that was downloaded.
 
-- `_query_oql.txt`, `_query_oql.html`:
+- `_query_oql.txt`, `_query.html`:
 
   the query in readable OQL.
 

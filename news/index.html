@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,9 +39,28 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.20.0" id="openalexpro-0200">openalexPro 0.20.0<a class="anchor" aria-label="anchor" href="#openalexpro-0200"></a></h2>
+<div class="section level3">
+<h3 id="ecosystem-standard-0-20-0">Ecosystem standard<a class="anchor" aria-label="anchor" href="#ecosystem-standard-0-20-0"></a></h3>
+<p>The output of <code><a href="../reference/pro_request_parquet.html">pro_request_parquet()</a></code> and <code><a href="../reference/pro_fetch.html">pro_fetch()</a></code> follows the openalexPro ecosystem standard (<a href="https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md" class="external-link">STANDARD.md</a> 0.1), so openalexAPI and the other ecosystem packages read it without special handling.</p>
+<ul><li>
+<strong>Breaking:</strong> a single query (not a list) is written to <code>parquet/query=query/</code> instead of directly into <code>parquet/</code>, with its <code>_query.json</code>. Code that reads <code>parquet/*.parquet</code> must read the folder recursively (as <code><a href="https://arrow.apache.org/docs/r/reference/open_dataset.html" class="external-link">arrow::open_dataset()</a></code>, <code><a href="../reference/read_corpus.html">read_corpus()</a></code> and openalexAPI do). An interrupted single-query run of an earlier version is converted again when resumed.</li>
+<li>
+<strong>Breaking:</strong> the readable query is <code>_query.html</code> (was <code>_query_oql.html</code>); <code>_query_oql.txt</code> and the list summary <code>_queries_oql.*</code> keep their names.</li>
+<li>The conversion’s progress file in the dataset is <code>_in.progress</code> (was <code>00_in.progress</code>, still recognised by <code>resume</code> and <code><a href="../reference/pro_compact_parquet.html">pro_compact_parquet()</a></code>), so it never looks like data.</li>
+<li>New <code>_dataset.json</code> in the dataset folder (works only): writer, id format, partition keys and a fingerprint of the data that changes only when the data change. Track it instead of the folder in <code>targets</code> pipelines.</li>
+<li>New link table <code>links/query=&lt;name&gt;/data.parquet</code> next to the dataset folder (<code>&lt;project_folder&gt;/links/</code> for <code><a href="../reference/pro_fetch.html">pro_fetch()</a></code>), one partition per query, with no rows: citations stay in <code>referenced_works</code>. <code>pro_fetch(overwrite = TRUE)</code> also removes <code>links/</code>.</li>
+<li>A top partition key other than <code>query</code> (from <code>hive_names</code> or a top-level query name <code>key=value</code>) gives a warning; the dataset is still written.</li>
+<li>
+<code>add_columns</code> names without the <code>oapro_</code> prefix give a warning.</li>
+<li>New <code><a href="../reference/oapro_example_corpus.html">oapro_example_corpus()</a></code>: a two-work corpus built offline from data shipped with the package, checked by the tests with openalexStandard and <code><a href="https://openalexpro.github.io/openalexAPI/reference/prepare_corpus.html" class="external-link">openalexAPI::prepare_corpus()</a></code>.</li>
+<li>Imports openalexStandard (the ecosystem’s checks and writers, from the openalexpro r-universe); <code>Config/openalexPro/standard: 0.1</code> in DESCRIPTION and a compliance check on pull requests.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.19.0" id="openalexpro-0190">openalexPro 0.19.0<a class="anchor" aria-label="anchor" href="#openalexpro-0190"></a></h2>
 <ul><li><p>New <code><a href="../reference/pro_translate.html">pro_translate()</a></code>: exported wrapper around the free <code>POST /query</code> endpoint. Takes a list with one of <code>oql</code>, <code>oxurl</code>, <code>oqo</code> and returns OpenAlex’s translation (<code>oqo</code>, <code>oql</code>, <code>oql_oneline</code>, <code>oxurl</code>, <code>validation</code>), or stops with its validation messages.</p></li>

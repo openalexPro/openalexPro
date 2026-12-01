@@ -502,7 +502,9 @@ was 40% smaller. Files of 50,000 to 1 million records read equally fast.
 
 ### Progress Tracking
 
-All functions create a `00_in.progress` file during processing:
+Downloads create a `00_in.progress` file in the JSON folder during
+processing, and the conversion to Parquet an `_in.progress` file in the
+dataset (named `00_in.progress` before openalexPro 0.20.0):
 
 ``` mermaid
 flowchart LR

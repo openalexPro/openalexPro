@@ -46,8 +46,11 @@ pro_request_parquet(
 - add_columns:
 
   Named list of scalar constant columns to embed in every output record
-  (e.g. `list(query = "my_filter")`). Values are embedded as SQL string
-  literals; only character scalars are supported.
+  (e.g. `list(oapro_topic = "coral reefs")`). Values are embedded as SQL
+  string literals; only character scalars are supported. Names should
+  start with `oapro_`, the registered prefix of openalexPro for extra
+  columns; other names give a warning (and break the ecosystem standard,
+  which also reserves `query`, `query_l2`, ... for the partitions).
 
 - overwrite:
 
@@ -161,7 +164,10 @@ pro_request_parquet(
   default of that level. A query named `key=value` (e.g. `"year=2020"`)
   supplies its own key, unless `hive_names` names one for that level.
   Keys must be unique and made of letters, digits and `_`. Use the same
-  value when resuming, or the files are converted again.
+  value when resuming, or the files are converted again. The ecosystem
+  standard requires `query` as the first key: another first key (from
+  `hive_names` or a top-level name `key=value`) gives a warning, and the
+  dataset is written but not compliant.
 
 ## Value
 
@@ -190,11 +196,29 @@ bare JSON object. All three formats are handled automatically.
 
 ## Output layout
 
+The output follows the openalexPro ecosystem standard
+([STANDARD.md](https://github.com/openalexPro/openalexPro_Ecosystem/blob/main/STANDARD.md)).
 The subdirectory structure of `input_json` is preserved, with
 hive-partition naming (`query=<name>/`, `query_l2=<name>/`, ...) so that
-Arrow/DuckDB can read the result as a partitioned dataset. A `page`
-column is added to each record with a value derived from the source
-filename (or subdirectory for multi-query inputs).
+Arrow/DuckDB can read the result as a partitioned dataset. A single
+query (not a list) is written to `query=query/`. A `page` column is
+added to each record with a value derived from the source filename (or
+subdirectory for multi-query inputs).
+
+For works, a successful conversion also writes
+
+- `_dataset.json` in `output`: the writer, the id format and a
+  fingerprint of the data, which changes only when the data change
+  (track this file, not the folder, e.g. in `targets` pipelines);
+
+- the link table `links/query=<name>/data.parquet` next to `output` (a
+  sibling folder, `<project_folder>/links/` for
+  [`pro_fetch()`](https://openalexpro.github.io/openalexPro/reference/pro_fetch.md)),
+  one partition per query. It has no rows: citations stay in
+  `referenced_works`.
+
+While the conversion runs, `output` holds a file `_in.progress` (before
+0.20.0: `00_in.progress`), removed when it completes.
 
 With `compact_parquet`, the page files of each query are combined into
 files of up to that many records after the conversion (see

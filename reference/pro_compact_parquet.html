@@ -15,7 +15,7 @@ Records, columns and their order do not change."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.19.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,7 +47,7 @@ Records, columns and their order do not change."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Compact a Parquet dataset into fewer, larger files</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.19.0/R/pro_compact_parquet.R" class="external-link"><code>R/pro_compact_parquet.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_compact_parquet.R" class="external-link"><code>R/pro_compact_parquet.R</code></a></small>
       <div class="d-none name"><code>pro_compact_parquet.Rd</code></div>
     </div>
 
@@ -94,7 +94,7 @@ was 40% smaller. Files of 50,000 to 1 million records made no difference
 to read speed; <code>rows = 250000</code> is a good choice (about 0.25 GB of full
 works records; newer works with abstracts and long reference lists are
 larger).</p><ul><li><p>Each query's partition (<code>query=&lt;name&gt;/</code>) is compacted on its own; its
-<code>_query.json</code> and <code>_query_oql.*</code> files stay.</p></li>
+<code>_query.json</code>, <code>_query.html</code> and <code>_query_oql.txt</code> files stay.</p></li>
 <li><p>A compacted file holds whole consecutive pages, in download order, and is
 named after them: pages 1 to 1250 become <code>results_pages_1-1250.parquet</code>.
 A page with more than <code>rows</code> records becomes a file of its own. The
