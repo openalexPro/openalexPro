@@ -89,7 +89,7 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ## Key Conventions
 
-- `project_dir` is the standard output directory parameter (consistent across `pro_fetch()`, `pro_request()`)
+- Argument names follow STANDARD P10: `project_folder` (the folder a function downloads into and builds from, e.g. `pro_fetch()`), `output` (the folder or file a function writes, e.g. `pro_request()`), `corpus`, `verbose`, `progress`, `overwrite`, `workers`, `memory_limit`, `temp_dir`, `api_key`
 - OpenAlex IDs accepted in both short form (`W2741809807`) and long form (`https://openalex.org/W2741809807`); written bare (STANDARD 0.2 I1, `.pr_bare_ids()` in `pro_request()`)
 - Nested query lists produce hive-partitioned parquet: depth 1 → `query=<name>`, depth N → `query_lN=<name>`
 - VCR cassettes record/replay API calls; `api_key` is filtered to `<api-key>` in cassettes

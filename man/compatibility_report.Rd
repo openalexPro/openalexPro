@@ -5,19 +5,19 @@
 \title{Render and open the compatibility report}
 \usage{
 compatibility_report(
-  output_dir = "Compatibility Report",
+  output = "Compatibility Report",
   open = TRUE,
-  quiet = FALSE
+  verbose = TRUE
 )
 }
 \arguments{
-\item{output_dir}{Directory to write the rendered HTML and the data into. Defaults to
-the flder `./Compatibility Report`.}
+\item{output}{Directory to write the rendered HTML and the data into. Defaults to
+the folder `./Compatibility Report`.}
 
 \item{open}{Logical; if `TRUE` (default) opens the rendered HTML in the
 system browser.}
 
-\item{quiet}{Logical; suppress rendering output if `TRUE`. Default: `FALSE`.}
+\item{verbose}{Logical; show rendering output if `TRUE` (default).}
 }
 \value{
 Invisibly returns the path to the rendered HTML file.

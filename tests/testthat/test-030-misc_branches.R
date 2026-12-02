@@ -145,7 +145,7 @@ test_that("pro_download_content reports HTTP and write errors per ID", {
 
 # --- compatibility_report -----------------------------------------------------
 
-test_that("compatibility_report renders the bundled report in output_dir", {
+test_that("compatibility_report renders the bundled report in output", {
   skip_if_not_installed("quarto")
   rendered <- NULL
   opened <- NULL
@@ -160,14 +160,14 @@ test_that("compatibility_report renders the bundled report in output_dir", {
   local_mocked_bindings(browseURL = function(url, ...) opened <<- url, .package = "utils")
   out_dir <- file.path(withr::local_tempdir(), "report")
 
-  res <- compatibility_report(output_dir = out_dir, open = FALSE, quiet = TRUE)
+  res <- compatibility_report(output = out_dir, open = FALSE, verbose = FALSE)
   expect_true(file.exists(file.path(out_dir, "compatibility.qmd")))
   expect_equal(rendered$input, file.path(out_dir, "compatibility.qmd"))
   expect_true(rendered$quiet)
   expect_equal(res, normalizePath(file.path(out_dir, "compatibility.html")))
   expect_null(opened)
 
-  expect_invisible(compatibility_report(output_dir = out_dir, open = TRUE))
+  expect_invisible(compatibility_report(output = out_dir, open = TRUE))
   expect_equal(opened, res)
 })
 

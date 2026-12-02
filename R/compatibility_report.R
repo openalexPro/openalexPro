@@ -15,18 +15,18 @@
 #' requires network access. Be mindful of API rate limits when running the
 #' report repeatedly.
 #'
-#' @param output_dir Directory to write the rendered HTML and the data into. Defaults to
-#'    the flder `./Compatibility Report`.
+#' @param output Directory to write the rendered HTML and the data into. Defaults to
+#'    the folder `./Compatibility Report`.
 #' @param open Logical; if `TRUE` (default) opens the rendered HTML in the
 #'   system browser.
-#' @param quiet Logical; suppress rendering output if `TRUE`. Default: `FALSE`.
+#' @param verbose Logical; show rendering output if `TRUE` (default).
 #' @return Invisibly returns the path to the rendered HTML file.
 #'
 #' @export
 compatibility_report <- function(
-  output_dir = "Compatibility Report",
+  output = "Compatibility Report",
   open = TRUE,
-  quiet = FALSE
+  verbose = TRUE
 ) {
   input <- system.file(
     "compatibility.qmd",
@@ -44,15 +44,15 @@ compatibility_report <- function(
     )
   }
 
-  dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+  dir.create(output, recursive = TRUE, showWarnings = FALSE)
 
-  # Copy the QMD into the output_dir and render there (no output_file/output_dir args)
-  input_copy <- file.path(output_dir, basename(input))
+  # Copy the QMD into output and render there (no output_file/output_dir args)
+  input_copy <- file.path(output, basename(input))
   file.copy(from = input, to = input_copy, overwrite = TRUE)
 
   quarto::quarto_render(
     input = input_copy,
-    quiet = quiet
+    quiet = !verbose
   )
 
   out_file <- sub("\\.qmd$", ".html", input_copy)

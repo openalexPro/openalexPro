@@ -1,5 +1,10 @@
 # openalexPro (development version)
 
+* **Breaking:** argument names follow STANDARD P10
+  (openalexPro/openalexPro_Ecosystem#8): `compatibility_report(output)` (was
+  `output_dir`), `compatibility_report(verbose)` (was `quiet`, inverted; default
+  `verbose = TRUE` as before `quiet = FALSE`), `oapro_example_corpus(output)` (was `out`).
+
 * **Breaking:** OpenAlex IDs are written bare (`W2741809807`), not as URLs
   (`https://openalex.org/W2741809807`), following STANDARD 0.2 I1
   (openalexPro/openalexPro_Ecosystem#8). `pro_request()` strips the URL from
