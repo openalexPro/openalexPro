@@ -1,5 +1,7 @@
 # openalexPro (development version)
 
+* Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).
+
 # openalexPro 0.20.0
 
 ## Ecosystem standard

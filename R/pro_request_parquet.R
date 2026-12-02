@@ -707,11 +707,11 @@ pro_request_parquet <- function(
   empty <- data.frame(origin = character(), target = character(),
                       link_type = character(), relation = character())
   for (v in unique(parts$value)) {
-    openalexStandard::write_links(empty, links, v, corpus_ids = character())
+    openalexEcosystemCore::write_links(empty, links, v, corpus_ids = character())
   }
   # all keys, top level first
   keys <- unique(sub("=.*$", "", unlist(.prr_rel_dirs(output_files, output))))
-  openalexStandard::write_dataset_json(
+  openalexEcosystemCore::write_dataset_json(
     output, "openalexPro", utils::packageVersion("openalexPro"), prefix = "oapro",
     id_format = "https://openalex.org/<id>", partition_keys = keys
   )

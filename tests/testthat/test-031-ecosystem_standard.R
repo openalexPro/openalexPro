@@ -1,7 +1,7 @@
 test_that("the example corpus follows the ecosystem standard", {
-  skip_if_not_installed("openalexStandard")
+  skip_if_not_installed("openalexEcosystemCore")
   corpus <- oapro_example_corpus(withr::local_tempdir())
-  openalexStandard::expect_compliant_corpus(corpus, api = FALSE)
+  openalexEcosystemCore::expect_compliant_corpus(corpus, api = FALSE)
   expect_true(file.exists(file.path(corpus, "query=example", "_query.html")))
   expect_true(file.exists(file.path(dirname(corpus), "links", "query=example", "data.parquet")))
 })
