@@ -1,5 +1,7 @@
 # openalexPro (development version)
 
+* Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+
 * Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).
 
 # openalexPro 0.20.0
