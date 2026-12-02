@@ -13,6 +13,11 @@
 
 * Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).
 
+* Uses the shared helpers of openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8). `_query.json` records the writing
+  package as `writer: "openalexPro <version>"` instead of the field
+  `openalexPro: "<version>"`. The OQL HTML pages also escape `"` as `&quot;`.
+
 * **Breaking:** settings now go through openalexEcosystemCore
   (openalexPro/openalexPro_Ecosystem#8). The API key is read from the keyring
   entry named by the setting `api_key` (default `"API_openalex"`); store the

@@ -303,10 +303,10 @@ convert_json_to_parquet <- function(
   # Falls back to a private spill directory when the caller names none: the
   # DuckDB default is `.tmp` relative to the working directory, which
   # concurrent workers would share and corrupt.
-  con <- .pro_con(
+  con <- eco_con(
     memory_limit = memory_limit,
     temp_dir = temp_directory %||% .pro_temp_dir(basename(output_file)),
-    json = TRUE
+    extensions = "json"
   )
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
 

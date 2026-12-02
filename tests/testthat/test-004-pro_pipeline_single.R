@@ -258,7 +258,8 @@ test_that("each query gets a _query.json with the echoed query and its cost", {
   expect_equal(rec$requests, 2L)
   expect_equal(rec$credits, 2L)
   expect_equal(rec$cost_usd, 0.0002)
-  expect_true(all(c("started", "finished", "openalexPro") %in% names(rec)))
+  expect_true(all(c("started", "finished", "writer") %in% names(rec)))
+  expect_match(rec$writer, "^openalexPro ")
 })
 
 test_that("_query.json is not converted, but carried into the parquet partition", {

@@ -69,6 +69,17 @@ importFrom(httr2,
   resp_status
 )
 importFrom(jqr,jq)
+importFrom(openalexEcosystemCore,
+  eco_con,
+  eco_duckdb,
+  eco_html_escape,
+  eco_id_block,
+  eco_parse_bytes,
+  eco_sql_list,
+  eco_sql_str,
+  eco_total_ram_bytes,
+  eco_write_query_json
+)
 importFrom(progressr,
   handler_cli,
   handlers,

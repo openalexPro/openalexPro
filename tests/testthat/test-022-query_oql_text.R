@@ -93,7 +93,7 @@ test_that("the HTML highlights keywords, links OpenAlex IDs and is self-containe
   expect_match(html, '<span class="kw">where</span>', fixed = TRUE)
   expect_match(html, '<a class="label" href="https://openalex.org/S137773608" title="S137773608">Nature</a>', fixed = TRUE)
   expect_match(html, '<span class="label" title="article">article</span>', fixed = TRUE)
-  expect_match(html, '"get_rows": "works"', fixed = TRUE) # the OQO
+  expect_match(html, '&quot;get_rows&quot;: &quot;works&quot;', fixed = TRUE) # the OQO
   expect_false(grepl("<script|<link|src=", html))
 })
 

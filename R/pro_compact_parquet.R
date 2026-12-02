@@ -163,7 +163,7 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
     return(0L)
   }
 
-  con <- .pro_con(
+  con <- eco_con(
     memory_limit = .pro_worker_memory(1L),
     temp_dir = .pro_temp_dir(paste0("compact_", basename(dir))),
     preserve_order = TRUE
@@ -228,7 +228,7 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
        FROM read_parquet(%s, filename = true, hive_partitioning = false,
                          union_by_name = true)
       GROUP BY filename",
-    .pc_paths(files)
+    eco_sql_list(files)
   ))
   n <- as.numeric(x$n[match(basename(files), basename(x$filename))])
   n[is.na(n)] <- 0 # a page without records
@@ -275,10 +275,10 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
         ORDER BY CAST(regexp_extract(filename, '_([0-9]+)\\.parquet$', 1) AS BIGINT),
                  file_row_number
      ) TO %s (FORMAT PARQUET, COMPRESSION SNAPPY, ROW_GROUP_SIZE 100000)",
-    .pc_paths(files), .pro_sql_str(part)
+    eco_sql_list(files), eco_sql_str(part)
   ))
   n <- DBI::dbGetQuery(con, sprintf(
-    "SELECT count(*) AS n FROM read_parquet(%s)", .pro_sql_str(part)
+    "SELECT count(*) AS n FROM read_parquet(%s)", eco_sql_str(part)
   ))$n
   if (!isTRUE(n == n_expected)) {
     unlink(part)
@@ -289,10 +289,4 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
     stop("Could not rename ", part, call. = FALSE)
   }
   invisible(target)
-}
-
-#' @keywords internal
-#' @noRd
-.pc_paths <- function(files) {
-  paste0("[", paste(vapply(files, .pro_sql_str, character(1)), collapse = ", "), "]")
 }

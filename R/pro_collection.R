@@ -692,11 +692,11 @@ pro_collection <- function(
   files <- list.files(file.path(dir, "parquet"), pattern = "\\.parquet$",
                       recursive = TRUE, full.names = TRUE)
   if (!length(files)) return(character(0))
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   DBI::dbGetQuery(con, sprintf(
     "SELECT DISTINCT regexp_replace(id, '^.*/', '') AS id FROM read_parquet([%s], union_by_name = true) WHERE id IS NOT NULL",
-    paste(vapply(files, .pro_sql_str, ""), collapse = ", ")
+    paste(vapply(files, eco_sql_str, ""), collapse = ", ")
   ))$id
 }
 
@@ -704,7 +704,7 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_write_parts <- function(file, urls) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   duckdb::duckdb_register(con, "parts", data.frame(
     i = seq_along(urls), part = names(urls), query_url = unname(urls),
@@ -713,7 +713,7 @@ pro_collection <- function(
   part <- paste0(file, ".part")
   DBI::dbExecute(con, sprintf(
     "COPY (SELECT * FROM parts ORDER BY i) TO %s (FORMAT parquet, COMPRESSION zstd)",
-    .pro_sql_str(part)
+    eco_sql_str(part)
   ))
   file.rename(part, file)
 }
@@ -722,10 +722,10 @@ pro_collection <- function(
 #' @noRd
 .col_read_parts <- function(file) {
   if (!file.exists(file)) return(NULL)
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   DBI::dbGetQuery(con, sprintf(
-    "SELECT part, query_url FROM read_parquet(%s) ORDER BY i", .pro_sql_str(file)))
+    "SELECT part, query_url FROM read_parquet(%s) ORDER BY i", eco_sql_str(file)))
 }
 
 #' A query URL with `select` set (`NULL`: all fields)
@@ -871,14 +871,14 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_csv_to_parquet <- function(csv, parquet) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   part <- paste0(parquet, ".part")
   DBI::dbExecute(con, sprintf(
     # bare OpenAlex IDs (STANDARD I1)
     "COPY (SELECT * REPLACE (regexp_replace(id::VARCHAR, '^https?://openalex\\.org/', '', 'i') AS id)
        FROM read_csv(%s, header = true, auto_detect = true)) TO %s (FORMAT parquet)",
-    .pro_sql_str(csv), .pro_sql_str(part)
+    eco_sql_str(csv), eco_sql_str(part)
   ))
   file.rename(part, parquet)
 }
@@ -887,18 +887,18 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_drop_columns <- function(dir, drop) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   for (f in list.files(dir, pattern = "\\.parquet$", recursive = TRUE, full.names = TRUE)) {
     cols <- DBI::dbGetQuery(con, sprintf(
-      "SELECT name FROM parquet_schema(%s)", .pro_sql_str(f)))$name
+      "SELECT name FROM parquet_schema(%s)", eco_sql_str(f)))$name
     ex <- intersect(drop, cols)
     if (!length(ex)) next
     part <- paste0(f, ".part")
     DBI::dbExecute(con, sprintf(
       "COPY (SELECT * EXCLUDE (%s) FROM read_parquet(%s)) TO %s (FORMAT parquet)",
       paste0('"', gsub('"', '""', ex), '"', collapse = ", "),
-      .pro_sql_str(f), .pro_sql_str(part)
+      eco_sql_str(f), eco_sql_str(part)
     ))
     file.rename(part, f)
   }

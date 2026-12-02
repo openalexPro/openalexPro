@@ -71,11 +71,11 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ### Supporting functions
 
-- `id_block()` — converts an OpenAlex ID to its block number (`floor(numeric_id / 10000)`)
+- `id_block()` — converts an OpenAlex ID to its block number (`floor(numeric_id / 10000)`); a wrapper of `openalexEcosystemCore::eco_id_block()`
 - `infer_json_schema()` — per-file schema inference with two-level caching
 - `opt_select_fields()`, `opt_filter_names()` — accepted select fields / filter names per `entity` (default `"works"`), parsed from OpenAlex's error message for an invalid name (free) and cached per entity for the session; `update = TRUE` refetches
 - `oa_schema()` — get or refresh the baseline entity schema used by `pro_request_parquet(schema = "auto")`
-- `.pro_con()` / `.pro_worker_memory()` / `.pro_temp_dir()` (internal, `R/utils_duckdb.R`) — the configured DuckDB connection factory and its budget helpers
+- `.pro_worker_memory()` / `.pro_temp_dir()` (internal, `R/utils_duckdb.R`) — the per-worker memory budget and spill directory for `eco_con()`. The DuckDB driver, connection factory, byte sizes, SQL literals, HTML escaping and the `_query.json` writer are the shared `eco_*` helpers of openalexEcosystemCore (imported in `R/utils_duckdb.R`)
 
 ## Branching
 
@@ -97,7 +97,7 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ### DuckDB connections
 
-All DuckDB connections go through `.pro_con()` (`R/utils_duckdb.R`), which sets `preserve_insertion_order`, `memory_limit`, `threads` and `temp_directory`, and optionally loads the JSON extension.
+All DuckDB connections go through `eco_con()` (openalexEcosystemCore), which sets `preserve_insertion_order`, `memory_limit`, `threads` and `temp_directory`, and loads extensions (`extensions = "json"`). A bare driver, where a connection is passed on, is `eco_duckdb()`.
 
 Do not open a bare `dbConnect(duckdb::duckdb())` in a worker. DuckDB's defaults are a `memory_limit` of ~80% of system RAM **per instance** — so N workers promise 0.8 × N of the machine — and a `temp_directory` of `.tmp` *relative to the working directory*, which every worker inherits and then corrupts by writing colliding `duckdb_temp_storage_*.tmp` files. `pro_request_parquet()` gives each worker a derived budget, `threads = 1`, and a private spill directory under `tempdir()`.
 

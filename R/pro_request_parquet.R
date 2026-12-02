@@ -492,8 +492,8 @@ pro_request_parquet <- function(
   # Schema inference reads up to 20 JSON files, which is not free -- give it
   # the same budget and private spill directory as a conversion worker.
   temp_dir <- .pro_temp_dir("infer_schema")
-  con <- .pro_con(
-    memory_limit = .pro_worker_memory(1L), temp_dir = temp_dir, json = TRUE
+  con <- eco_con(
+    memory_limit = .pro_worker_memory(1L), temp_dir = temp_dir, extensions = "json"
   )
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   on.exit(unlink(temp_dir, recursive = TRUE, force = TRUE), add = TRUE)
@@ -841,9 +841,9 @@ pro_request_parquet <- function(
   }
 
   temp_dir <- .pro_temp_dir(basename(out_fn))
-  worker_con <- .pro_con(
+  worker_con <- eco_con(
     memory_limit = memory_limit, temp_dir = temp_dir,
-    threads = threads, json = TRUE
+    threads = threads, extensions = "json"
   )
   on.exit(DBI::dbDisconnect(worker_con, shutdown = TRUE), add = TRUE)
   on.exit(unlink(temp_dir, recursive = TRUE, force = TRUE), add = TRUE)

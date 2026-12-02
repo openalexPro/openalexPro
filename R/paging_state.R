@@ -184,7 +184,7 @@
   if (length(files) == 0L) {
     return(data.frame(id = character(0), file = character(0), pos = integer(0)))
   }
-  con <- .pro_con(json = TRUE)
+  con <- eco_con(extensions = "json")
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   # Two unnest() in one SELECT are paired element by element: the record and
   # its position within the page.

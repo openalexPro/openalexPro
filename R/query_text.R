@@ -159,12 +159,7 @@
 #' @keywords internal
 #' @noRd
 .oql_highlight <- function(oql) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    x <- gsub(">", "&gt;", x, fixed = TRUE)
-    gsub('"', "&quot;", x, fixed = TRUE)
-  }
+  esc <- eco_html_escape
   keywords <- c(
     "get", "where", "and", "or", "not", "is", "has", "within", "sample",
     "seed", "group", "by", "then", "those", "summarize", "using", "with",
@@ -256,11 +251,7 @@
 #' @keywords internal
 #' @noRd
 .oql_html <- function(oql, info, oqo, query_url) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    gsub(">", "&gt;", x, fixed = TRUE)
-  }
+  esc <- eco_html_escape
   state <- if (isTRUE(info$exact)) "exact" else if (isFALSE(info$exact)) "inexact" else "unchecked"
   oqo_json <- as.character(jsonlite::toJSON(oqo, auto_unbox = TRUE, pretty = TRUE, digits = NA))
   c(
@@ -415,11 +406,7 @@
 }
 
 .oql_summary_html <- function(rows, info) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    gsub(">", "&gt;", x, fixed = TRUE)
-  }
+  esc <- eco_html_escape
   t <- .oql_summary_totals(rows)
   ids <- paste0("q", seq_along(rows))
   badge <- function(status) {

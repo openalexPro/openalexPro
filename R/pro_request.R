@@ -770,14 +770,10 @@ fetch_query_pages <- function(
     credits = unname(cost[["credits"]]),
     cost_usd = unname(cost[["usd"]]),
     started = format(started, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    finished = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
-    openalexPro = as.character(utils::packageVersion("openalexPro"))
+    finished = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   )
   record <- c(record, extra) # only after a resume
-  jsonlite::write_json(
-    record, file.path(output, "_query.json"),
-    auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA
-  )
+  eco_write_query_json(record, output, package = "openalexPro")
 }
 
 
