@@ -210,10 +210,7 @@ pro_collection <- function(
       length(project_folder) != 1L) {
     stop("`project_folder` is required.", call. = FALSE)
   }
-  if (!is.character(api_key) || length(api_key) != 1L || !nzchar(api_key)) {
-    stop("`api_key` is required: a personal OpenAlex API key. Store it with ",
-         "keyring::key_set(\"API_openalex_collection\").", call. = FALSE)
-  }
+  openalexEcosystemCore::eco_check_key(api_key, "openalexPro", "collection_api_key")
   keys <- list(collection = api_key, fetch = api_key_fetch)
   if (!is.null(access)) {
     access <- match.arg(access, c("private", "shared_by_link", "public"))
