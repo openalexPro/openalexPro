@@ -4,17 +4,17 @@
 #
 # Run from the package root in an R session:
 #
-#   Sys.setenv(openalexPro.api_key = "your-real-key")
+#   keyring::key_set("API_openalex") # once
 #   source("inst/scripts/record_cassettes.R")
 #
 # After recording, run devtools::test() normally (without the env var) to
 # verify all tests pass in playback mode.
 
-api_key <- pro_api_key()
+api_key <- openalexEcosystemCore::eco_key("openalexPro")
 if (is.null(api_key) || !nzchar(api_key) || identical(api_key, "test-api-key")) {
   stop(
-    "openalexPro.api_key is not set.\n",
-    "Run first: Sys.setenv(openalexPro.api_key = 'your-real-key')"
+    "No API key in the keyring.\n",
+    "Run first: keyring::key_set(\"API_openalex\")"
   )
 }
 
@@ -28,7 +28,7 @@ key_ok <- tryCatch(
 )
 if (!isTRUE(key_ok)) {
   stop(
-    "openalexPro.api_key appears invalid (rate-limit endpoint failed).\n",
+    "The API key appears invalid (rate-limit endpoint failed).\n",
     "Not re-recording cassettes to avoid replacing them with HTTP 401 responses."
   )
 }

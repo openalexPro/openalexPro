@@ -70,3 +70,15 @@ ids_in <- function(out, prefix = "results_page_") {
     vapply(j$results %||% j$group_by, function(r) r$id %||% r$key, "")
   }))
 }
+
+# Empty the filter-name / select-field caches for one test, restored after.
+local_empty_name_cache <- function(env = parent.frame()) {
+  old <- mget(c("filter_names", "select_fields"), envir = .pro_state,
+              ifnotfound = list(NULL, NULL))
+  .pro_state$filter_names <- NULL
+  .pro_state$select_fields <- NULL
+  withr::defer({
+    .pro_state$filter_names <- old$filter_names
+    .pro_state$select_fields <- old$select_fields
+  }, envir = env)
+}

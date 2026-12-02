@@ -45,7 +45,7 @@
 #'   directory is removed upfront. If `FALSE` (the default) and `output`
 #'   already exists, the function stops with an error.
 #' @param api_key Character string API key or `NULL`. Defaults to
-#'   `pro_api_key()`. If `NULL` or `""`, requests are sent
+#'   `openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`, requests are sent
 #'   without an API key (subject to OpenAlex's unauthenticated limits).
 #' @param workers Number of parallel workers to use if `query_url` is a list. Defaults to 1.
 #' @param verbose Logical indicating whether to show verbose messages.
@@ -99,7 +99,7 @@ pro_request <- function(
   pages = 100000,
   output = NULL,
   overwrite = FALSE,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   workers = 1,
   verbose = FALSE,
   progress = TRUE,

@@ -4,6 +4,26 @@
 
 * Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).
 
+* **Breaking:** settings now go through openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8). The API key is read from the keyring
+  entry named by the setting `api_key` (default `"API_openalex"`); store the
+  key with `keyring::key_set("API_openalex")`, or use another entry with
+  `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_personal")`.
+  On CI, set `R_KEYRING_BACKEND=env` and the key in the environment variable
+  `API_openalex`. Other settings: `collection_api_key` (default
+  `"API_openalex_personal"`), `ratelimit_check` (replaces the option
+  `openalexPro.ratelimit_check`) and `collection_poll` (replaces the option
+  `openalexPro.collection_poll`); each can also be set by an environment
+  variable such as `OPENALEXPRO_RATELIMIT_CHECK`.
+
+* **Breaking:** `pro_api_key()` and `opt_api_key()` are removed. Defaults
+  `api_key = pro_api_key()` are now `api_key = openalexEcosystemCore::eco_key("openalexPro")`.
+
+* **Breaking:** the options `openalexPro` (`api_key`), `openalexPro.ratelimit_check`,
+  `openalexPro.collection_poll` and the environment variable `openalexPro.api_key`
+  are no longer read. The filter-name / select-field cache is kept in a
+  package-internal environment instead of `options(openalexPro = ...)`.
+
 # openalexPro 0.20.0
 
 ## Ecosystem standard

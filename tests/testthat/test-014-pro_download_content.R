@@ -140,25 +140,23 @@ testthat::test_that("pro_download_content works without api_key and sends no key
   captured_auth <- NULL
   fake_pdf <- as.raw(c(0x25, 0x50, 0x44, 0x46))
 
-  withr::with_envvar(c(openalexPro.api_key = ""), {
-    httr2::with_mocked_responses(
-      function(req) {
-        captured_url <<- req$url
-        captured_auth <<- httr2::req_get_headers(req, redacted = "reveal")$Authorization
-        httr2::response(200L,
-          headers = list(`Content-Type` = "application/pdf"),
-          body = fake_pdf)
-      },
-      {
-        result <- pro_download_content(
-          ids = "W123",
-          format = "pdf",
-          output = out_dir,
-          api_key = ""
-        )
-      }
-    )
-  })
+  httr2::with_mocked_responses(
+    function(req) {
+      captured_url <<- req$url
+      captured_auth <<- httr2::req_get_headers(req, redacted = "reveal")$Authorization
+      httr2::response(200L,
+        headers = list(`Content-Type` = "application/pdf"),
+        body = fake_pdf)
+    },
+    {
+      result <- pro_download_content(
+        ids = "W123",
+        format = "pdf",
+        output = out_dir,
+        api_key = ""
+      )
+    }
+  )
 
   testthat::expect_equal(result$status, "ok")
   testthat::expect_false(grepl("api_key=", captured_url))

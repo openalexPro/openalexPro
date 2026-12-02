@@ -109,7 +109,7 @@
 #'   classic query path such as `"/works?filter=publication_year:2020"`) or
 #'   `oqo` (an OQO as a list).
 #' @param root The API root, default `"https://api.openalex.org"`.
-#' @param api_key API key or `NULL`. Default [pro_api_key()].
+#' @param api_key API key or `NULL`. Default `openalexEcosystemCore::eco_key("openalexPro")`.
 #' @return The parsed response: a list with `oqo`, `oql`, `oql_oneline`,
 #'   `oxurl` and `validation`. Stops with OpenAlex's validation messages if
 #'   the query is invalid.
@@ -123,7 +123,7 @@
 pro_translate <- function(
   body,
   root = "https://api.openalex.org",
-  api_key = pro_api_key()
+  api_key = openalexEcosystemCore::eco_key("openalexPro")
 ) {
   keys <- c("oql", "oxurl", "oqo")
   if (!is.list(body) || length(body) != 1L || !isTRUE(names(body) %in% keys)) {

@@ -4,7 +4,11 @@
 \alias{pro_translate}
 \title{Translate a query with OpenAlex's `/query` endpoint}
 \usage{
-pro_translate(body, root = "https://api.openalex.org", api_key = pro_api_key())
+pro_translate(
+  body,
+  root = "https://api.openalex.org",
+  api_key = openalexEcosystemCore::eco_key("openalexPro")
+)
 }
 \arguments{
 \item{body}{A list with exactly one of `oql` (an OQL string), `oxurl` (a
@@ -13,7 +17,7 @@ classic query path such as `"/works?filter=publication_year:2020"`) or
 
 \item{root}{The API root, default `"https://api.openalex.org"`.}
 
-\item{api_key}{API key or `NULL`. Default [pro_api_key()].}
+\item{api_key}{API key or `NULL`. Default `openalexEcosystemCore::eco_key("openalexPro")`.}
 }
 \value{
 The parsed response: a list with `oqo`, `oql`, `oql_oneline`,

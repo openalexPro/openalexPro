@@ -319,7 +319,7 @@ mock_field_lists <- function(calls = new.env()) {
 }
 
 testthat::test_that("filter names and select fields are fetched per entity, parsed completely", {
-  withr::local_options(openalexPro = NULL)
+  local_empty_name_cache()
   httr2::local_mocked_responses(mock_field_lists())
   # the first name is kept and the trailing period removed
   testthat::expect_equal(
@@ -335,7 +335,7 @@ testthat::test_that("filter names and select fields are fetched per entity, pars
 })
 
 testthat::test_that("each entity's list is cached; update = TRUE refetches", {
-  withr::local_options(openalexPro = NULL)
+  local_empty_name_cache()
   calls <- new.env()
   httr2::local_mocked_responses(mock_field_lists(calls))
   opt_filter_names(entity = "institutions")
@@ -348,7 +348,7 @@ testthat::test_that("each entity's list is cached; update = TRUE refetches", {
 })
 
 testthat::test_that("no list (e.g. retired venues) gives character(0), uncached", {
-  withr::local_options(openalexPro = NULL)
+  local_empty_name_cache()
   calls <- new.env()
   httr2::local_mocked_responses(mock_field_lists(calls))
   testthat::expect_equal(opt_filter_names(entity = "venues"), character(0))
@@ -359,7 +359,7 @@ testthat::test_that("no list (e.g. retired venues) gives character(0), uncached"
 })
 
 testthat::test_that("pro_query validates against the queried entity's names", {
-  withr::local_options(openalexPro = NULL)
+  local_empty_name_cache()
   httr2::local_mocked_responses(mock_field_lists())
   testthat::expect_no_error(
     pro_query(entity = "institutions", country_code = "US",

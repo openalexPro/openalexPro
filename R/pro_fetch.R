@@ -69,7 +69,7 @@ pro_fetch <- function(
   pages          = 10000,
   project_folder = NULL,
   overwrite      = FALSE,
-  api_key        = pro_api_key(),
+  api_key        = openalexEcosystemCore::eco_key("openalexPro"),
   delete_input   = TRUE,
   workers        = 1,
   download_workers = workers,

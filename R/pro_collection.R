@@ -177,7 +177,7 @@
 #' # and their IDs added as members
 #' pro_collection(pro_query(doi = dois, chunk_limit = 200), name = "my dois",
 #'                project_folder = "proj", api_key = key,
-#'                api_key_fetch = pro_api_key(), workers = 8)
+#'                api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"), workers = 8)
 #'
 #' # A single query, fetched first instead of imported
 #' pro_collection(q, name = "coral 2024 fetched", project_folder = "proj",
@@ -902,7 +902,7 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_wait <- function(root, id, imp_id, api_key, progress) {
-  delay <- getOption("openalexPro.collection_poll", 2)
+  delay <- openalexEcosystemCore::eco_get("openalexPro", "collection_poll")
   pb <- NULL
   repeat {
     s <- .col_json(.col_req(root, "GET", c("collections", id, "imports", imp_id), api_key))

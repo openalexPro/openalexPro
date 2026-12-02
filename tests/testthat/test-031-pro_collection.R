@@ -123,7 +123,7 @@ mock_collections <- function(state, n_members = 3L) {
 }
 
 local_collections <- function(state, ..., env = parent.frame()) {
-  withr::local_options(openalexPro.collection_poll = 0, .local_envir = env)
+  withr::local_envvar(OPENALEXPRO_COLLECTION_POLL = "0.001", .local_envir = env)
   httr2::local_mocked_responses(mock_collections(state, ...), env = env)
 }
 
@@ -362,7 +362,7 @@ test_that("select syncs the records: add re-downloads, remove drops locally", {
 
 test_that("a failed import and a 401 stop with OpenAlex's reason", {
   pf <- withr::local_tempdir()
-  withr::local_options(openalexPro.collection_poll = 0)
+  withr::local_envvar(OPENALEXPRO_COLLECTION_POLL = "0.001")
   httr2::local_mocked_responses(function(req) {
     httr2::response(200L, headers = list("content-type" = "application/json"),
       body = charToRaw('{"id":"imp_1","status":"failed","error":{"code":"x_code","message":"boom"}}'))

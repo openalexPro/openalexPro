@@ -19,7 +19,7 @@ devtools::check()         # Full R CMD CHECK
 
 ```r
 Sys.setenv(OPENALEXPRO_LIVE_TESTS = "true")
-Sys.setenv(openalexPro.api_key = "<your-key>")
+keyring::key_set("API_openalex") # once; or R_KEYRING_BACKEND=env + env var API_openalex
 devtools::test(filter = "900")
 ```
 
@@ -85,7 +85,7 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ## Debug Options
 
-- `options(openalexPro.ratelimit_check = TRUE)` — print rate-limit status before every API call (via `api_call()`)
+- `openalexEcosystemCore::eco_set("openalexPro", ratelimit_check = TRUE)` — print rate-limit status before every API call (via `api_call()`)
 
 ## Key Conventions
 

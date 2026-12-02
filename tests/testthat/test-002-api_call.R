@@ -133,7 +133,7 @@ test_that("the API key travels as a Bearer header, never in a URL", {
     httr2::response(200, headers = list("content-type" = "application/json"),
       body = charToRaw('{"meta":{"count":1,"db_response_time_ms":1,"page":1,"per_page":200,"next_cursor":null},"results":[{"id":"W1"}]}'))
   })
-  withr::local_options(openalexPro = NULL)
+  local_empty_name_cache()
   key <- "secret-test-key"
   url <- "https://api.openalex.org/works?filter=type:article"
 
@@ -141,7 +141,8 @@ test_that("the API key travels as a Bearer header, never in a URL", {
               api_key = key, progress = FALSE)
   pro_count(via = "url", url, api_key = key)
   pro_rate_limit_status(api_key = key, verbose = FALSE)
-  withr::with_envvar(c(openalexPro.api_key = key), opt_filter_names(update = TRUE))
+  withr::with_envvar(c(R_KEYRING_BACKEND = "env", API_openalex = key, OPENALEXPRO_API_KEY = "API_openalex"),
+    opt_filter_names(update = TRUE))
 
   expect_length(seen$urls, 4L)
   expect_false(any(grepl(key, seen$urls, fixed = TRUE)))

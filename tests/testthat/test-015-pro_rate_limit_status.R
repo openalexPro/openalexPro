@@ -40,7 +40,7 @@ test_that("pro_rate_limit_status emits message on 401", {
 
 test_that("pro_rate_limit_status returns a list invisibly on success", {
   vcr::local_cassette("pro_rate_limit_status_200")
-  result <- suppressMessages(pro_rate_limit_status(api_key = pro_api_key()))
+  result <- suppressMessages(pro_rate_limit_status(api_key = openalexEcosystemCore::eco_key("openalexPro")))
   expect_type(result, "list")
   # api_key and rate_limit are always present; is_grandfathered may appear too
   expect_true(all(c("api_key", "rate_limit") %in% names(result)))
@@ -48,7 +48,7 @@ test_that("pro_rate_limit_status returns a list invisibly on success", {
 
 test_that("pro_rate_limit_status result contains expected rate_limit fields", {
   vcr::local_cassette("pro_rate_limit_status_200")
-  result <- suppressMessages(pro_rate_limit_status(api_key = pro_api_key()))
+  result <- suppressMessages(pro_rate_limit_status(api_key = openalexEcosystemCore::eco_key("openalexPro")))
   rl <- result$rate_limit
   expect_true(all(
     c(
@@ -71,7 +71,7 @@ test_that("pro_rate_limit_status result contains expected rate_limit fields", {
 test_that("pro_rate_limit_status prints rate limit info when verbose = TRUE", {
   vcr::local_cassette("pro_rate_limit_status_200")
   expect_message(
-    pro_rate_limit_status(api_key = pro_api_key(), verbose = TRUE),
+    pro_rate_limit_status(api_key = openalexEcosystemCore::eco_key("openalexPro"), verbose = TRUE),
     "OpenAlex Rate Limit Status"
   )
 })
@@ -79,7 +79,7 @@ test_that("pro_rate_limit_status prints rate limit info when verbose = TRUE", {
 test_that("pro_rate_limit_status is silent when verbose = FALSE", {
   vcr::local_cassette("pro_rate_limit_status_200")
   expect_no_message(
-    pro_rate_limit_status(api_key = pro_api_key(), verbose = FALSE)
+    pro_rate_limit_status(api_key = openalexEcosystemCore::eco_key("openalexPro"), verbose = FALSE)
   )
 })
 

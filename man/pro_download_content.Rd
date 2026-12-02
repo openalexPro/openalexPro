@@ -9,7 +9,7 @@ pro_download_content(
   format = c("pdf", "grobid-xml"),
   output = ".",
   workers = 1L,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   endpoint = "https://content.openalex.org"
 )
 }
@@ -30,7 +30,7 @@ current working directory. Created if it does not exist.}
 content endpoint's rate limits.}
 
 \item{api_key}{OpenAlex API key (character string) or `NULL`. Defaults to
-\code{pro_api_key()} (option or the \code{openalexPro.api_key} environment variable). If `NULL` or `""`,
+`openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`,
 requests are sent without an API key.}
 
 \item{endpoint}{Base URL of the content endpoint. Defaults to

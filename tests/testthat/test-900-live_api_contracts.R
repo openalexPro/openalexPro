@@ -4,8 +4,8 @@ library(testthat)
 #
 # Run these tests manually with:
 #   Sys.setenv(OPENALEXPRO_LIVE_TESTS = "true")
-#   Sys.setenv(openalexPro.api_key = "your-real-key")
-#   Sys.setenv(openalexPro.personal_api_key = "personal-key") # collections
+#   keys in the keyring entries named by the settings `api_key` and
+#   `collection_api_key` (default "API_openalex", "API_openalex_personal")
 #   devtools::test(filter = "900-live")
 
 
@@ -113,9 +113,9 @@ test_that("live: an old cursor is still accepted (cursors are durable)", {
 test_that("live pro_collection(): create, import, member IDs, then delete", {
   skip_if_not_live_openalex()
   # Collections need a personal key; other keys get 401.
-  key <- Sys.getenv("openalexPro.personal_api_key")
-  if (!nzchar(key)) {
-    skip("Set openalexPro.personal_api_key to a personal OpenAlex key.")
+  key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key")
+  if (is.null(key)) {
+    skip("No personal OpenAlex key in the keyring entry of `collection_api_key`.")
   }
   pf <- withr::local_tempdir()
   q <- pro_query("works", search = "coral bleaching", publication_year = 2024,

@@ -7,7 +7,7 @@
 #' @return TRUE if credentials work, FALSE otherwise
 #' @export
 pro_validate_credentials <- function(
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   show_credentials = FALSE
 ) {
   message("Testing:")

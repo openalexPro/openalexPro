@@ -70,16 +70,13 @@ install.packages(
 
 OpenAlex provides free API keys with higher rate limits. `openalexPro` can run
 without a key, but for anything beyond very small tests you should configure
-the environment variable `openalexPro.api_key`. Get a key at [openalex.org](https://openalex.org).
+an API key, stored in the keyring. Get a key at [openalex.org](https://openalex.org).
 
 ```{r}
-# Add to your .Renviron file (recommended)
-# Run: usethis::edit_r_environ()
-# Then add these lines:
-#   openalexPro.api_key=your-api-key
-
-# Or set temporarily in your session:
-Sys.setenv(openalexPro.api_key = "your-api-key")
+# Store the key once in the keyring (asks for the key, saved encrypted).
+# Another entry: openalexEcosystemCore::eco_set("openalexPro", api_key = "<entry>")
+# Without a system keyring (CI): R_KEYRING_BACKEND=env and env var API_openalex.
+keyring::key_set("API_openalex")
 
 # Verify credentials (TRUE if key works, FALSE if missing/invalid)
 library(openalexPro)

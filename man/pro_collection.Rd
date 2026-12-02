@@ -204,7 +204,7 @@ pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
 # and their IDs added as members
 pro_collection(pro_query(doi = dois, chunk_limit = 200), name = "my dois",
                project_folder = "proj", api_key = key,
-               api_key_fetch = pro_api_key(), workers = 8)
+               api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"), workers = 8)
 
 # A single query, fetched first instead of imported
 pro_collection(q, name = "coral 2024 fetched", project_folder = "proj",
