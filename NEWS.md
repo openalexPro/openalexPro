@@ -1,5 +1,14 @@
 # openalexPro (development version)
 
+* **Breaking:** OpenAlex IDs are written bare (`W2741809807`), not as URLs
+  (`https://openalex.org/W2741809807`), following STANDARD 0.2 I1
+  (openalexPro/openalexPro_Ecosystem#8). `pro_request()` strips the URL from
+  every OpenAlex entity ID in the pages it saves (`id`, `referenced_works`,
+  `related_works`, `ids.openalex`, nested author, institution, source, topic
+  IDs, …); path-like IDs (`https://openalex.org/domains/2`, keywords, types)
+  stay as returned. Collection members are stored bare too. Join old (URL) and
+  new corpora with `openalexEcosystemCore::eco_id_key()`.
+
 * Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
 
 * Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).

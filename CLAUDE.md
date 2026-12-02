@@ -90,7 +90,7 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 ## Key Conventions
 
 - `project_dir` is the standard output directory parameter (consistent across `pro_fetch()`, `pro_request()`)
-- OpenAlex IDs accepted in both short form (`W2741809807`) and long form (`https://openalex.org/W2741809807`)
+- OpenAlex IDs accepted in both short form (`W2741809807`) and long form (`https://openalex.org/W2741809807`); written bare (STANDARD 0.2 I1, `.pr_bare_ids()` in `pro_request()`)
 - Nested query lists produce hive-partitioned parquet: depth 1 → `query=<name>`, depth N → `query_lN=<name>`
 - VCR cassettes record/replay API calls; `api_key` is filtered to `<api-key>` in cassettes
 - `OPENALEXPRO_LIVE_TESTS=true` + a real API key enables live API tests in `test-900`

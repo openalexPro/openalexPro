@@ -551,7 +551,7 @@ fetch_query_pages <- function(
   # SINGLE-RECORD CASE --------------------------------------------------------
   if (single_record) {
     resp |>
-      httr2::resp_body_string() |>
+      .pr_bare_ids() |>
       writeLines(
         con = file.path(
           output,
@@ -603,7 +603,7 @@ fetch_query_pages <- function(
   if (!resuming) {
     # Save the first page (already fetched above for meta inspection)
     resp |>
-      httr2::resp_body_string() |>
+      .pr_bare_ids() |>
       writeLines(
         con = file.path(
           output,
@@ -684,7 +684,7 @@ fetch_query_pages <- function(
     }
 
     resp |>
-      httr2::resp_body_string() |>
+      .pr_bare_ids() |>
       writeLines(
         con = file.path(
           output,
@@ -879,4 +879,16 @@ collect_leaf_queries <- function(x, path_parts = character(0)) {
     },
     call. = FALSE
   )
+}
+
+#' The response body with bare OpenAlex IDs (STANDARD I1)
+#'
+#' Every JSON string value that is an OpenAlex entity URL
+#' (`"https://openalex.org/W123"`) becomes the bare ID (`"W123"`). Path-like
+#' IDs (`https://openalex.org/domains/2`, `.../keywords/...`) stay as they are.
+#' @keywords internal
+#' @noRd
+.pr_bare_ids <- function(resp) {
+  gsub('"https?://openalex\\.org/([A-Za-z][0-9]+)"', '"\\1"',
+       httr2::resp_body_string(resp), perl = TRUE)
 }

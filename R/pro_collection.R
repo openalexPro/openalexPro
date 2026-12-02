@@ -634,7 +634,9 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_sync_members <- function(root, id, ids, api_key, progress, step) {
-  current <- .col_member_ids(root, id, api_key)
+  # compare on the ID key: either side may have URL or bare IDs
+  ids <- openalexEcosystemCore::eco_id_key(ids)
+  current <- openalexEcosystemCore::eco_id_key(.col_member_ids(root, id, api_key))
   add <- setdiff(ids, current)
   drop <- setdiff(current, ids)
   step(sprintf("syncing members: %d to add, %d to remove", length(add), length(drop)))
@@ -873,7 +875,9 @@ pro_collection <- function(
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   part <- paste0(parquet, ".part")
   DBI::dbExecute(con, sprintf(
-    "COPY (SELECT * FROM read_csv(%s, header = true, auto_detect = true)) TO %s (FORMAT parquet)",
+    # bare OpenAlex IDs (STANDARD I1)
+    "COPY (SELECT * REPLACE (regexp_replace(id::VARCHAR, '^https?://openalex\\.org/', '', 'i') AS id)
+       FROM read_csv(%s, header = true, auto_detect = true)) TO %s (FORMAT parquet)",
     .pro_sql_str(csv), .pro_sql_str(part)
   ))
   file.rename(part, parquet)

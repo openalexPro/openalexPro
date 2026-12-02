@@ -713,7 +713,7 @@ pro_request_parquet <- function(
   keys <- unique(sub("=.*$", "", unlist(.prr_rel_dirs(output_files, output))))
   openalexEcosystemCore::write_dataset_json(
     output, "openalexPro", utils::packageVersion("openalexPro"), prefix = "oapro",
-    id_format = "https://openalex.org/<id>", partition_keys = keys
+    id_format = "<id>", partition_keys = keys
   )
 }
 
