@@ -5,7 +5,7 @@ library(testthat)
 # Run these tests manually with:
 #   Sys.setenv(OPENALEXPRO_LIVE_TESTS = "true")
 #   keys in the keyring entries named by the settings `api_key` and
-#   `collection_api_key` (default "API_openalex", "API_openalex_personal")
+#   `collection_api_key` (default "API_openalex", "API_openalex_collection")
 #   devtools::test(filter = "900-live")
 
 

@@ -1574,7 +1574,7 @@ pro_validate_credentials()
 
 The setting `api_key` holds the name of the keyring entry, not the key. To use
 another entry, e.g. a personal key:
-`openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_personal")`.
+`openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
 Without a system keyring (CI, servers), set `R_KEYRING_BACKEND=env` and the key
 in the environment variable `API_openalex`.
 

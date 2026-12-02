@@ -1,3 +1,10 @@
+# Keys come from the keyring entries of the settings collection_api_key and
+# api_key; pin both to "k" so the tests never read the real keyring.
+withr::local_envvar(
+  R_KEYRING_BACKEND = "env", API_openalex = "k", API_openalex_collection = "k",
+  .local_envir = testthat::teardown_env()
+)
+
 # pro_collection(): offline, against a small in-memory collections API.
 
 # The Bearer key of a request
@@ -310,7 +317,8 @@ test_that("invalid input stops before anything is created", {
   expect_error(pro_collection(q1, project_folder = pf, api_key = "k"), "`name` is required")
   expect_error(pro_collection(list(q1), project_folder = pf, api_key = "k"), "needs a name")
   expect_error(pro_collection(q1, name = "c", api_key = "k"), "`project_folder` is required")
-  expect_error(pro_collection(q1, name = "c", project_folder = pf), "`api_key` is required")
+  withr::with_envvar(c(API_openalex_collection = NA), # no key in the keyring entry
+    expect_error(pro_collection(q1, name = "c", project_folder = pf), "`api_key` is required"))
   expect_error(pro_collection(paste0(q1, "&group_by=type"), name = "c", project_folder = pf,
                               api_key = "k", progress = FALSE), "group_by")
   expect_error(pro_collection(paste0(q1, "&sample=10"), name = "c", project_folder = pf,

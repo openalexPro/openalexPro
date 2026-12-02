@@ -138,10 +138,13 @@
 #'   its IDs with [pro_fetch()] and adding them as members, instead of an
 #'   import (see **Fetch first**). A list with `name` is always filled this
 #'   way.
-#' @param api_key A personal OpenAlex API key for the collection
-#'   calls. Required.
+#' @param api_key A personal OpenAlex API key for the collection calls.
+#'   Default: the key in the keyring entry named by the setting
+#'   `collection_api_key` (default `"API_openalex_collection"`).
+#'   Required.
 #' @param api_key_fetch The OpenAlex API key for the queries that fill the
-#'   collection. Defaults to `api_key`.
+#'   collection. Default: the key in the keyring entry named by the setting
+#'   `api_key` (default `"API_openalex"`).
 #' @param verbose Print the collection ID(s).
 #' @param progress Show the steps and import progress.
 #' @param ... Passed to [pro_fetch()] when records are downloaded, and when
@@ -153,7 +156,9 @@
 #'
 #' @examples
 #' \dontrun{
-#' key <- keyring::key_get("API_openalex_personal") # a personal key
+#' # Keys from the keyring entries API_openalex_collection (collection calls)
+#' # and API_openalex (queries); see the settings collection_api_key and api_key
+#' key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key")
 #' q <- pro_query(search = "coral bleaching", publication_year = 2024)
 #' f <- pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
 #'                     api_key = key)
@@ -195,8 +200,8 @@ pro_collection <- function(
   refresh = FALSE,
   access = NULL,
   fetch_first = FALSE,
-  api_key,
-  api_key_fetch = api_key,
+  api_key = openalexEcosystemCore::eco_key("openalexPro", "collection_api_key"),
+  api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"),
   verbose = FALSE,
   progress = TRUE,
   ...
@@ -205,9 +210,9 @@ pro_collection <- function(
       length(project_folder) != 1L) {
     stop("`project_folder` is required.", call. = FALSE)
   }
-  if (missing(api_key) || !is.character(api_key) ||
-      length(api_key) != 1L || !nzchar(api_key)) {
-    stop("`api_key` is required: a personal OpenAlex API key.", call. = FALSE)
+  if (!is.character(api_key) || length(api_key) != 1L || !nzchar(api_key)) {
+    stop("`api_key` is required: a personal OpenAlex API key. Store it with ",
+         "keyring::key_set(\"API_openalex_collection\").", call. = FALSE)
   }
   keys <- list(collection = api_key, fetch = api_key_fetch)
   if (!is.null(access)) {

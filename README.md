@@ -54,7 +54,8 @@ Store it once with `keyring::key_set("API_openalex")`, which asks for the key an
 encrypted in your system keyring.
 
 The setting `api_key` holds the name of the keyring entry, not the key. To use another entry,
-e.g. a personal key: `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_personal")`.
+e.g. `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
+Collections use their own key, from the keyring entry `API_openalex_collection` (setting `collection_api_key`).
 Without a system keyring (CI, servers), set `R_KEYRING_BACKEND=env` and put the key in the
 environment variable `API_openalex`.
 
@@ -148,7 +149,7 @@ All intermediate folders and data are deleted, and only the final parquet datase
 An OpenAlex [collection](https://help.openalex.org/api/collections) is a set of IDs saved on OpenAlex's servers. A collection can be reused as a filter in later queries and combined with other collections. `pro_collection()` turns a query into a collection. OpenAlex runs the query (an *import*), and the member IDs are then downloaded as parquet:
 
 ```r
-key <- keyring::key_get("API_openalex_personal") # a personal key
+key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key") # keyring entry API_openalex_collection
 q <- pro_query(search = "coral bleaching", publication_year = 2024)
 f <- pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
                     api_key = key)

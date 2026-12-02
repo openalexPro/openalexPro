@@ -8,13 +8,18 @@
   (openalexPro/openalexPro_Ecosystem#8). The API key is read from the keyring
   entry named by the setting `api_key` (default `"API_openalex"`); store the
   key with `keyring::key_set("API_openalex")`, or use another entry with
-  `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_personal")`.
+  `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
   On CI, set `R_KEYRING_BACKEND=env` and the key in the environment variable
   `API_openalex`. Other settings: `collection_api_key` (default
-  `"API_openalex_personal"`), `ratelimit_check` (replaces the option
+  `"API_openalex_collection"`, the key for collections), `ratelimit_check` (replaces the option
   `openalexPro.ratelimit_check`) and `collection_poll` (replaces the option
   `openalexPro.collection_poll`); each can also be set by an environment
   variable such as `OPENALEXPRO_RATELIMIT_CHECK`.
+
+* `pro_collection()`: `api_key` now defaults to the key in the keyring entry
+  `API_openalex_collection` (setting `collection_api_key`) and `api_key_fetch`
+  to the one in `API_openalex` (setting `api_key`); before, `api_key` had no
+  default and `api_key_fetch` defaulted to `api_key`.
 
 * **Breaking:** `pro_api_key()` and `opt_api_key()` are removed. Defaults
   `api_key = pro_api_key()` are now `api_key = openalexEcosystemCore::eco_key("openalexPro")`.

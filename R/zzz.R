@@ -27,8 +27,8 @@
       "Keyring entry of the OpenAlex API key"
     ),
     collection_api_key = openalexEcosystemCore::eco_setting(
-      "API_openalex_personal", openalexEcosystemCore::eco_is_string,
-      "Keyring entry of the personal OpenAlex API key for collections"
+      "API_openalex_collection", openalexEcosystemCore::eco_is_string,
+      "Keyring entry of the OpenAlex API key for collections"
     ),
     ratelimit_check = openalexEcosystemCore::eco_setting(
       FALSE, openalexEcosystemCore::eco_is_flag,
