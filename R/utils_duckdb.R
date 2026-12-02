@@ -14,15 +14,6 @@
 # openalexSnapshot hit exactly this and solved it with `.oas_con()`; this is
 # the same factory for openalexPro.
 
-#' Default operator
-#'
-#' Defined locally rather than imported: base R only gained `%||%` in 4.4 and
-#' the package supports older versions.
-#'
-#' @keywords internal
-#' @noRd
-`%||%` <- function(x, y) if (is.null(x)) y else x
-
 #' Quote a value as a SQL string literal
 #'
 #' @param x Length-one character.
