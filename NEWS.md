@@ -1,5 +1,9 @@
 # openalexPro (development version)
 
+* Agent skill `openalex-pro` in `inst/skills` (STANDARD P11,
+  openalexPro/openalexPro_Ecosystem#7); install it with
+  `openalexEcosystemCore::skill_install(which = "packages")`.
+
 * **Breaking:** argument names follow STANDARD P10
   (openalexPro/openalexPro_Ecosystem#8): `compatibility_report(output)` (was
   `output_dir`), `compatibility_report(verbose)` (was `quiet`, inverted; default
