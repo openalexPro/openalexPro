@@ -261,7 +261,7 @@ merge_schemas <- function(schemas) {
     }
 
     # Prefer STRUCT/LIST/MAP over simple types ----
-    complex <- grep("^STRUCT|^LIST|^MAP", u, value = TRUE)
+    complex <- grepv("^STRUCT|^LIST|^MAP", u)
     if (length(complex) == 1L) {
       return(complex)
     }

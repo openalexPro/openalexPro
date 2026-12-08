@@ -19,9 +19,6 @@ fake_response <- function(
   }
 }
 
-# Minimal NULL-coalesce for test helper
-`%||%` <- function(x, y) if (is.null(x)) y else x
-
 ## tests --------------------------------------------------------------------
 
 testthat::test_that("pro_download_content downloads a PDF successfully", {

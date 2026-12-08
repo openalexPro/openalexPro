@@ -229,7 +229,7 @@ test_that("pro_request verbose reports the OQL and each page", {
     )
   )
   expect_match(msgs, "Downloading page 2", all = FALSE)
-  url_msg <- grep("^URL: ", msgs, value = TRUE)
+  url_msg <- grepv("^URL: ", msgs)
   expect_length(url_msg, 1L)
   expect_match(url_msg, "api_key=<redacted>", fixed = TRUE)
   expect_false(grepl("secret", url_msg, fixed = TRUE))

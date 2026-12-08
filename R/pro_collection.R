@@ -238,7 +238,7 @@ pro_collection <- function(
   } else if (!is.character(name) || length(name) != 1L) {
     stop("`name` must be a single name.", call. = FALSE)
   }
-  nms <- if (is.null(name)) names(queries) else name
+  nms <- name %||% names(queries)
   bad <- nms[nchar(nms) > 100L]
   if (length(bad)) {
     stop(
@@ -315,7 +315,7 @@ pro_collection <- function(
     return(stats::setNames(list(x), prefix))
   }
   nms <- names(x)
-  if (!is.list(x) || is.null(nms) || any(!nzchar(nms))) {
+  if (!is.list(x) || is.null(nms) || !all(nzchar(nms))) {
     stop(
       "Every query in the list needs a name: it names the collection.",
       call. = FALSE
@@ -367,6 +367,7 @@ pro_collection <- function(
     .col_read_parts(file.path(folder, "_parts.parquet"))
   }
   if (!is.null(rec)) {
+    # jarl-ignore implicit_assignment: each branch of this chain fetches `col` in its condition; fetching it before would cost API calls for branches not taken
     if (
       !is.null(parts) &&
         nrow(parts) == 1L &&
@@ -652,6 +653,7 @@ pro_collection <- function(
     step(paste("resuming the replacement of collection", old_id))
     rec <- NULL
   } else if (!is.null(rec)) {
+    # jarl-ignore implicit_assignment: each branch of this chain fetches `col` in its condition; fetching it before would cost API calls for branches not taken
     if (identical(rec$via, "members") && same_parts) {
       col <- .col_get(root, rec$collection_id, api_key)
       prev_credits <- as.numeric(rec$credits %||% 0)
@@ -1317,10 +1319,11 @@ pro_collection <- function(
     is.null(old_f) ||
     !identical(all_new, "all" %in% old_f) ||
     !all(new_f %in% old_f)
+  drop <- if (all_new) character() else setdiff(old_f, new_f)
   if (refetch) {
     step("downloading records")
     fetch_records(if (all_new) NULL else c("id", new_f), records)
-  } else if (!all_new && length(drop <- setdiff(old_f, new_f))) {
+  } else if (length(drop)) {
     step(paste("dropping", paste(drop, collapse = ", "), "from the records"))
     .col_drop_columns(file.path(records, "parquet"), drop)
   }

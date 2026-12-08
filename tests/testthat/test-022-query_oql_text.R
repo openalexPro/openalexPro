@@ -242,7 +242,7 @@ test_that("a list download writes one summary of all queries, in list order", {
   expect_match(txt[2], "^# 3 queries \\| 4 records \\| exact: 2 of 2 \\| ")
   # list order, not alphabetical; the failed query is listed
   expect_equal(
-    grep("^## ", txt, value = TRUE),
+    grepv("^## ", txt),
     c(
       "## zeta | 2 records | Exact",
       "## alpha | 2 records | Exact",
@@ -287,7 +287,7 @@ test_that("the summary includes queries skipped by resume", {
     resume = TRUE
   )
   expect_equal(
-    grep("^## ", readLines(file.path(out, "_queries_oql.txt")), value = TRUE),
+    grepv("^## ", readLines(file.path(out, "_queries_oql.txt"))),
     c("## a | 2 records | Exact", "## b | 2 records | Exact")
   )
 })

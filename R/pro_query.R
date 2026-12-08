@@ -138,7 +138,7 @@
   }
 
   # Warn about deprecated .search filter fields
-  search_filters <- grep("\\.search(\\.no_stem)?$", names(fl), value = TRUE)
+  search_filters <- grepv("\\.search(\\.no_stem)?$", names(fl))
   if (length(search_filters)) {
     cli::cli_warn(c(
       "!" = paste0(
@@ -273,7 +273,7 @@
     return(one(oql, oqo))
   }
 
-  x <- as.list(if (!is.null(oql)) oql else oqo)
+  x <- as.list(oql %||% oqo)
   if (length(x) == 0L) {
     stop("`oql` / `oqo` must not be empty.", call. = FALSE)
   }
