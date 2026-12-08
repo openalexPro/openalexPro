@@ -55,12 +55,18 @@ oa_works_citation_sql <- function() {
     "CASE ",
     "WHEN authorships IS NULL OR len(authorships) = 0 THEN NULL ",
     "WHEN len(authorships) = 1 THEN ",
-    "authorships[1].author.display_name || ' (' || ", year, " || ')' ",
+    "authorships[1].author.display_name || ' (' || ",
+    year,
+    " || ')' ",
     "WHEN len(authorships) = 2 THEN ",
     "authorships[1].author.display_name || ' & ' || ",
-    "authorships[2].author.display_name || ' (' || ", year, " || ')' ",
+    "authorships[2].author.display_name || ' (' || ",
+    year,
+    " || ')' ",
     "ELSE ",
-    "authorships[1].author.display_name || ' et al. (' || ", year, " || ')' ",
+    "authorships[1].author.display_name || ' et al. (' || ",
+    year,
+    " || ')' ",
     "END"
   )
 }
@@ -77,10 +83,31 @@ oa_works_citation_sql <- function() {
 #' @export
 oa_normalize_duckdb_type <- function(t) {
   keywords <- c(
-    "ARRAY", "BIGINT", "BLOB", "BOOLEAN", "DATE", "DOUBLE", "ENUM",
-    "FLOAT", "HUGEINT", "INTEGER", "INTERVAL", "JSON", "LIST", "MAP",
-    "SMALLINT", "STRUCT", "TIME", "TIMESTAMP", "TINYINT", "UBIGINT",
-    "UINTEGER", "UNION", "USMALLINT", "UTINYINT", "VARCHAR"
+    "ARRAY",
+    "BIGINT",
+    "BLOB",
+    "BOOLEAN",
+    "DATE",
+    "DOUBLE",
+    "ENUM",
+    "FLOAT",
+    "HUGEINT",
+    "INTEGER",
+    "INTERVAL",
+    "JSON",
+    "LIST",
+    "MAP",
+    "SMALLINT",
+    "STRUCT",
+    "TIME",
+    "TIMESTAMP",
+    "TINYINT",
+    "UBIGINT",
+    "UINTEGER",
+    "UNION",
+    "USMALLINT",
+    "UTINYINT",
+    "VARCHAR"
   )
   pattern <- paste0("(?i)\\b(", paste(keywords, collapse = "|"), ")\\b")
   gsub(pattern, "\\U\\1", t, perl = TRUE)

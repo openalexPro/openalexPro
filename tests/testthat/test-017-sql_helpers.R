@@ -22,7 +22,10 @@ test_that("oa_works_abstract_sql() expression evaluates to NULL for NULL input",
   abstract_sql <- oa_works_abstract_sql()
   result <- DBI::dbGetQuery(
     con,
-    sprintf("SELECT (%s) AS abstract FROM (SELECT NULL AS abstract_inverted_index)", abstract_sql)
+    sprintf(
+      "SELECT (%s) AS abstract FROM (SELECT NULL AS abstract_inverted_index)",
+      abstract_sql
+    )
   )
   expect_true(is.na(result$abstract))
 })
@@ -113,11 +116,15 @@ test_that("oa_works_citation_sql() contains authorships and publication_year", {
 # ── oa_normalize_duckdb_type() ────────────────────────────────────────────────
 
 test_that("oa_normalize_duckdb_type() uppercases SQL keywords", {
-  expect_equal(oa_normalize_duckdb_type("varchar"),  "VARCHAR")
-  expect_equal(oa_normalize_duckdb_type("struct(id varchar, count bigint)"),
-               "STRUCT(id VARCHAR, count BIGINT)")
-  expect_equal(oa_normalize_duckdb_type("map(varchar, bigint[])"),
-               "MAP(VARCHAR, BIGINT[])")
+  expect_equal(oa_normalize_duckdb_type("varchar"), "VARCHAR")
+  expect_equal(
+    oa_normalize_duckdb_type("struct(id varchar, count bigint)"),
+    "STRUCT(id VARCHAR, count BIGINT)"
+  )
+  expect_equal(
+    oa_normalize_duckdb_type("map(varchar, bigint[])"),
+    "MAP(VARCHAR, BIGINT[])"
+  )
 })
 
 test_that("oa_normalize_duckdb_type() preserves field identifier case", {

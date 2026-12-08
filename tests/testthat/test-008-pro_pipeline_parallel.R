@@ -45,7 +45,8 @@ test_that("pro_request with url list  and parallel", {
   vcr::local_cassette("pro_request_parallel")
 
   # Define the API request
-  output_json <- pro_request(via = "url", 
+  output_json <- pro_request(
+    via = "url",
     query_url = req,
     output = output_json,
     verbose = FALSE,
@@ -54,7 +55,12 @@ test_that("pro_request with url list  and parallel", {
 
   # Check that the output file contains the expected data
   # Sort to ensure consistent ordering across platforms
-  fns <- sort(list.files(output_json, "^results_page_[0-9]+\\.json$", full.names = TRUE, recursive = TRUE))
+  fns <- sort(list.files(
+    output_json,
+    "^results_page_[0-9]+\\.json$",
+    full.names = TRUE,
+    recursive = TRUE
+  ))
   expect_snapshot(
     {
       basename(fns)
@@ -82,7 +88,12 @@ test_that("pro_request_jsonl with subfolders", {
 
   # Check that the output file contains the expected data
   # Sort to ensure consistent ordering across platforms
-  fns <- sort(list.files(output_jsonl, "*.json", full.names = TRUE, recursive = TRUE))
+  fns <- sort(list.files(
+    output_jsonl,
+    "*.json",
+    full.names = TRUE,
+    recursive = TRUE
+  ))
   expect_snapshot(
     {
       basename(fns)
@@ -115,7 +126,12 @@ test_that("pro_request_jsonl_parquet with subfolders", {
 
   # Check that the output file contains the expected data
   # Sort to ensure consistent ordering across platforms
-  fns <- sort(list.files(output_jsonl, "*.json", full.names = TRUE, recursive = TRUE))
+  fns <- sort(list.files(
+    output_jsonl,
+    "*.json",
+    full.names = TRUE,
+    recursive = TRUE
+  ))
   expect_snapshot(
     {
       basename(fns)
@@ -153,10 +169,14 @@ test_that("a list of queries makes no extra count requests", {
     )
   })
   out <- file.path(withr::local_tempdir(), "json")
-  pro_request(via = "url", 
-    list(a = "https://api.openalex.org/works?filter=doi:1",
-         b = "https://api.openalex.org/works?filter=doi:2"),
-    output = out, progress = TRUE
+  pro_request(
+    via = "url",
+    list(
+      a = "https://api.openalex.org/works?filter=doi:1",
+      b = "https://api.openalex.org/works?filter=doi:2"
+    ),
+    output = out,
+    progress = TRUE
   )
   expect_equal(calls, 2L)
   expect_true(file.exists(file.path(out, "a", "results_page_1.json")))
@@ -165,15 +185,21 @@ test_that("a list of queries makes no extra count requests", {
 mock_leaves <- function(calls, fail = "doi:bad") {
   function(req) {
     calls$urls <- c(calls$urls, req$url)
-    if (!is.null(fail) && grepl(fail, utils::URLdecode(req$url), fixed = TRUE)) {
+    if (
+      !is.null(fail) && grepl(fail, utils::URLdecode(req$url), fixed = TRUE)
+    ) {
       return(httr2::response(
-        404, headers = list("content-type" = "application/json"),
+        404,
+        headers = list("content-type" = "application/json"),
         body = charToRaw('{"error":"Not found","message":"Work bad not found"}')
       ))
     }
     httr2::response(
-      200, headers = list("content-type" = "application/json"),
-      body = charToRaw('{"meta":{"count":1,"per_page":200,"next_cursor":null},"results":[{"id":"W1"}]}')
+      200,
+      headers = list("content-type" = "application/json"),
+      body = charToRaw(
+        '{"meta":{"count":1,"per_page":200,"next_cursor":null},"results":[{"id":"W1"}]}'
+      )
     )
   }
 }
@@ -199,7 +225,13 @@ test_that("a failing query does not stop the others; resume refetches only it", 
   # the problem is fixed: resume fetches only the failed query
   calls$urls <- NULL
   httr2::local_mocked_responses(mock_leaves(calls, fail = NULL))
-  pro_request(via = "url", queries, output = out, progress = FALSE, resume = TRUE)
+  pro_request(
+    via = "url",
+    queries,
+    output = out,
+    progress = FALSE,
+    resume = TRUE
+  )
   expect_length(calls$urls, 1L)
   expect_match(utils::URLdecode(calls$urls), "doi:bad", fixed = TRUE)
   expect_true(file.exists(file.path(out, "bad", "results_page_1.json")))

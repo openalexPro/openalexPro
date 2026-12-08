@@ -23,19 +23,23 @@
   openalexEcosystemCore::eco_register(
     "openalexPro",
     api_key = openalexEcosystemCore::eco_setting(
-      "API_openalex", openalexEcosystemCore::eco_is_string,
+      "API_openalex",
+      openalexEcosystemCore::eco_is_string,
       "Keyring entry of the OpenAlex API key"
     ),
     collection_api_key = openalexEcosystemCore::eco_setting(
-      "API_openalex_collection", openalexEcosystemCore::eco_is_string,
+      "API_openalex_collection",
+      openalexEcosystemCore::eco_is_string,
       "Keyring entry of the OpenAlex API key for collections"
     ),
     ratelimit_check = openalexEcosystemCore::eco_setting(
-      FALSE, openalexEcosystemCore::eco_is_flag,
+      FALSE,
+      openalexEcosystemCore::eco_is_flag,
       "Print the rate-limit status before every API call"
     ),
     collection_poll = openalexEcosystemCore::eco_setting(
-      2, function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0,
+      2,
+      function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0,
       "Seconds between polls of a running collection import"
     )
   )

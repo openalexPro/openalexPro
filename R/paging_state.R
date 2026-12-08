@@ -28,8 +28,14 @@
 .ps_write <- function(output, state) {
   file <- .ps_file(output)
   part <- paste0(file, ".part")
-  jsonlite::write_json(state, part, auto_unbox = TRUE, null = "null",
-                       digits = NA, pretty = TRUE)
+  jsonlite::write_json(
+    state,
+    part,
+    auto_unbox = TRUE,
+    null = "null",
+    digits = NA,
+    pretty = TRUE
+  )
   if (!file.rename(part, file)) {
     stop("Could not write ", file, call. = FALSE)
   }
@@ -54,12 +60,19 @@
   }
   restart <- function(why) {
     message(
-      "Cannot resume `", basename(output), "` in the middle (", why, "): ",
+      "Cannot resume `",
+      basename(output),
+      "` in the middle (",
+      why,
+      "): ",
       "fetching it again from the start."
     )
     NULL
   }
-  s <- tryCatch(jsonlite::read_json(file, simplifyVector = FALSE), error = function(e) NULL)
+  s <- tryCatch(
+    jsonlite::read_json(file, simplifyVector = FALSE),
+    error = function(e) NULL
+  )
   if (!is.list(s) || !isTRUE(s$format == 1L)) {
     return(restart("_paging.json is unreadable"))
   }
@@ -70,16 +83,22 @@
     return(restart(paste0("it was sent with via = \"", s$via, "\"")))
   }
   n <- s$page
-  if (!is.numeric(n) || length(n) != 1L || n < 1 ||
-      !(s$page_prefix %in% c("results_page_", "group_by_page_"))) {
+  if (
+    !is.numeric(n) ||
+      length(n) != 1L ||
+      n < 1 ||
+      !(s$page_prefix %in% c("results_page_", "group_by_page_"))
+  ) {
     return(restart("_paging.json is incomplete"))
   }
   pages <- file.path(output, paste0(s$page_prefix, seq_len(n), ".json"))
   if (!all(file.exists(pages)) || any(file.size(pages) == 0)) {
     return(restart(paste0("pages 1 to ", n, " are not all there")))
   }
-  data <- tryCatch(jsonlite::read_json(pages[n], simplifyVector = FALSE),
-                   error = function(e) NULL)
+  data <- tryCatch(
+    jsonlite::read_json(pages[n], simplifyVector = FALSE),
+    error = function(e) NULL
+  )
   if (is.null(data$meta)) {
     return(restart(paste0("page ", n, " is unreadable")))
   }
@@ -87,8 +106,11 @@
     return(restart(paste0("page ", n, " has no cursor to continue from")))
   }
   # Pages saved after the last state write are fetched again
-  on_disk <- list.files(output, "^(results_page|group_by_page)_[0-9]+\\.json$",
-                        full.names = TRUE)
+  on_disk <- list.files(
+    output,
+    "^(results_page|group_by_page)_[0-9]+\\.json$",
+    full.names = TRUE
+  )
   number <- as.integer(sub(".*_([0-9]+)\\.json$", "\\1", on_disk))
   unlink(on_disk[number > n])
   s$data <- data
@@ -131,11 +153,18 @@
   dup <- duplicated(ids$id)
   n_dup <- sum(dup)
   unique_saved <- length(unique(ids$id))
-  missing_net <- if (is.null(records_end)) NULL else as.integer(records_end) - unique_saved
+  missing_net <- if (is.null(records_end)) {
+    NULL
+  } else {
+    as.integer(records_end) - unique_saved
+  }
 
   problems <- c(
     if (n_dup > 0L) {
-      paste0(n_dup, if (n_dup == 1L) " record appears twice" else " records appear twice")
+      paste0(
+        n_dup,
+        if (n_dup == 1L) " record appears twice" else " records appear twice"
+      )
     },
     if (!is.null(missing_net) && missing_net != 0L) {
       paste0(
@@ -146,24 +175,37 @@
       )
     }
   )
-  info <- list(duplicates = n_dup, duplicates_removed = 0L,
-               missing_net = missing_net, records_saved = unique_saved)
+  info <- list(
+    duplicates = n_dup,
+    duplicates_removed = 0L,
+    missing_net = missing_net,
+    records_saved = unique_saved
+  )
   if (length(problems) == 0L || policy == "ignore") {
     return(info)
   }
   what <- paste0(
-    "Resumed query `", name, "`: ", paste(problems, collapse = "; "), ". ",
-    "The data changed since the cursor was created (", .ps_age(cursor_created),
+    "Resumed query `",
+    name,
+    "`: ",
+    paste(problems, collapse = "; "),
+    ". ",
+    "The data changed since the cursor was created (",
+    .ps_age(cursor_created),
     " ago)."
   )
   if (policy == "error") {
-    rlang::abort(paste0(
-      what, "\nNothing is lost: rerun with `resume = TRUE` and ",
-      "`inconsistency_on_resume = \"newest\"` or `\"oldest\"` (keep one copy), ",
-      "`\"warning\"` or `\"ignore\"` (keep both) -- this applies the choice ",
-      "without downloading anything again. Or use `overwrite = TRUE` to fetch ",
-      "the query again completely."
-    ), class = "openalexPro_inconsistency")
+    rlang::abort(
+      paste0(
+        what,
+        "\nNothing is lost: rerun with `resume = TRUE` and ",
+        "`inconsistency_on_resume = \"newest\"` or `\"oldest\"` (keep one copy), ",
+        "`\"warning\"` or `\"ignore\"` (keep both) -- this applies the choice ",
+        "without downloading anything again. Or use `overwrite = TRUE` to fetch ",
+        "the query again completely."
+      ),
+      class = "openalexPro_inconsistency"
+    )
   }
   if (policy %in% c("oldest", "newest") && n_dup > 0L) {
     info$duplicates_removed <- .ps_drop_copies(ids, keep = policy)
@@ -222,7 +264,13 @@
     page <- jsonlite::read_json(f, simplifyVector = FALSE)
     page$results <- page$results[-remove_pos]
     part <- paste0(f, ".part")
-    jsonlite::write_json(page, part, auto_unbox = TRUE, null = "null", digits = NA)
+    jsonlite::write_json(
+      page,
+      part,
+      auto_unbox = TRUE,
+      null = "null",
+      digits = NA
+    )
     if (!file.rename(part, f)) {
       stop("Could not rewrite ", f, call. = FALSE)
     }

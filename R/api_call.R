@@ -44,8 +44,10 @@ api_call <- function(
   # Rate-limit debug check: print status before each call when the setting is
   # on. Skipped during the nested pro_rate_limit_status() call to prevent
   # infinite recursion (pro_rate_limit_status -> api_call -> ...).
-  if (!.pro_state$in_ratelimit_check &&
-      isTRUE(openalexEcosystemCore::eco_get("openalexPro", "ratelimit_check"))) {
+  if (
+    !.pro_state$in_ratelimit_check &&
+      isTRUE(openalexEcosystemCore::eco_get("openalexPro", "ratelimit_check"))
+  ) {
     .pro_state$in_ratelimit_check <- TRUE
     on.exit(.pro_state$in_ratelimit_check <- FALSE, add = TRUE)
     pro_rate_limit_status(verbose = TRUE)
@@ -175,7 +177,9 @@ api_call <- function(
   body <- tryCatch(httr2::resp_body_json(resp), error = function(e) NULL)
   msg <- if (is.list(body)) body$message %||% body$error else NULL
   # OQL / OQO errors come as {"validation": {"errors": [{type, message}]}}
-  errors <- if (is.list(body) && is.list(body$validation)) body$validation$errors
+  errors <- if (is.list(body) && is.list(body$validation)) {
+    body$validation$errors
+  }
   if (length(errors) > 0L) {
     msg <- vapply(
       errors,
@@ -190,11 +194,16 @@ api_call <- function(
     reset <- suppressWarnings(
       as.numeric(httr2::resp_header(resp, "x-ratelimit-reset", NA))
     )
-    msg <- c(msg, paste0(
-      "Not enough OpenAlex credits left today",
-      if (!is.na(reset)) sprintf("; it resets in %.1f h (midnight UTC)", reset / 3600),
-      "."
-    ))
+    msg <- c(
+      msg,
+      paste0(
+        "Not enough OpenAlex credits left today",
+        if (!is.na(reset)) {
+          sprintf("; it resets in %.1f h (midnight UTC)", reset / 3600)
+        },
+        "."
+      )
+    )
   }
   msg
 }

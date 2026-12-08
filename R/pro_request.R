@@ -198,7 +198,10 @@ pro_request <- function(
     progressr::with_progress(
       {
         p <- if (progress) {
-          progressr::progressor(steps = length(leaf_queries), auto_finish = FALSE)
+          progressr::progressor(
+            steps = length(leaf_queries),
+            auto_finish = FALSE
+          )
         } else {
           NULL
         }
@@ -224,10 +227,15 @@ pro_request <- function(
             # that still carries the sentinel was interrupted: it continues
             # after its last saved page if its `_paging.json` can be trusted
             # (cursor paging), otherwise it is refetched whole.
-            if (isTRUE(resume) && !is.null(query_output) &&
+            if (
+              isTRUE(resume) &&
+                !is.null(query_output) &&
                 dir.exists(query_output) &&
-                !file.exists(file.path(query_output, "00_in.progress"))) {
-              if (!is.null(p)) p(amount = 1)
+                !file.exists(file.path(query_output, "00_in.progress"))
+            ) {
+              if (!is.null(p)) {
+                p(amount = 1)
+              }
               return(invisible(NULL))
             }
 
@@ -291,8 +299,12 @@ pro_request <- function(
   }
 
   # Resume: same sentinel logic as for a leaf in the list method above.
-  if (isTRUE(resume) && !is.null(output) && dir.exists(output) &&
-      !file.exists(file.path(output, "00_in.progress"))) {
+  if (
+    isTRUE(resume) &&
+      !is.null(output) &&
+      dir.exists(output) &&
+      !file.exists(file.path(output, "00_in.progress"))
+  ) {
     return(normalizePath(output))
   }
 
@@ -392,9 +404,11 @@ fetch_query_pages <- function(
       x <- suppressWarnings(as.numeric(httr2::resp_header(resp, h, "0")))
       if (is.na(x)) 0 else x
     }
-    cost <<- cost + c(1, num("x-ratelimit-credits-used"), num("x-ratelimit-cost-usd"))
+    cost <<- cost +
+      c(1, num("x-ratelimit-credits-used"), num("x-ratelimit-cost-usd"))
   }
-  if (resuming) { # cost and start of the query over all sessions
+  if (resuming) {
+    # cost and start of the query over all sessions
     started <- .POSIXct(state$started, tz = "UTC")
     cost[] <- unlist(state$cost)[names(cost)]
   }
@@ -443,7 +457,9 @@ fetch_query_pages <- function(
   replaced <- intersect(c("page", "cursor"), names(user_q))
   if (!semantic && length(replaced) > 0L) {
     warning(
-      "`", paste(replaced, collapse = "`, `"), "` in the query ",
+      "`",
+      paste(replaced, collapse = "`, `"),
+      "` in the query ",
       "is replaced: `pro_request()` does the paging.",
       call. = FALSE
     )
@@ -461,7 +477,8 @@ fetch_query_pages <- function(
     seed <- as.integer((as.numeric(Sys.time()) * 1000) %% .Machine$integer.max)
     message(
       "`sample` spans several pages, which needs a `seed`: using seed = ",
-      seed, ". Add it to the query to reproduce this sample."
+      seed,
+      ". Add it to the query to reproduce this sample."
     )
     if (is.null(oq)) paging$seed <- seed else oq$oqo$seed <- as.character(seed)
   }
@@ -530,7 +547,11 @@ fetch_query_pages <- function(
 
   # Resume state, written after each saved page that has a next cursor (cursor
   # paging only; samples and semantic search restart from page 1)
-  resumed_at <- if (resuming) c(unlist(state$resumed), .ps_now()) else character(0)
+  resumed_at <- if (resuming) {
+    c(unlist(state$resumed), .ps_now())
+  } else {
+    character(0)
+  }
   cursor_created <- if (resuming) state$cursor_created else NA_character_
   save_state <- function(status = "downloading", records_end = NULL) {
     if (status == "downloading") {
@@ -539,13 +560,25 @@ fetch_query_pages <- function(
       }
       cursor_created <<- .ps_now()
     }
-    .ps_write(output, list(
-      format = 1L, status = status, query_url = .pr_strip_key(query_url),
-      via = via, oq = oq, page_prefix = page_prefix, page = page,
-      cursor_created = cursor_created, x_query = x_query[c("oql", "oqo")],
-      records = records, records_end = records_end, cost = as.list(cost),
-      started = as.numeric(started), resumed = as.list(resumed_at)
-    ))
+    .ps_write(
+      output,
+      list(
+        format = 1L,
+        status = status,
+        query_url = .pr_strip_key(query_url),
+        via = via,
+        oq = oq,
+        page_prefix = page_prefix,
+        page = page,
+        cursor_created = cursor_created,
+        x_query = x_query[c("oql", "oqo")],
+        records = records,
+        records_end = records_end,
+        cost = as.list(cost),
+        started = as.numeric(started),
+        resumed = as.list(resumed_at)
+      )
+    )
   }
 
   # SINGLE-RECORD CASE --------------------------------------------------------
@@ -561,8 +594,15 @@ fetch_query_pages <- function(
     if (!is.null(progressor)) {
       progressor(amount = 1)
     }
-    .pr_write_query_record(output, query_url, if (is.null(oq)) "url" else "oqo",
-                           oq %||% x_query, records, cost, started)
+    .pr_write_query_record(
+      output,
+      query_url,
+      if (is.null(oq)) "url" else "oqo",
+      oq %||% x_query,
+      records,
+      cost,
+      started
+    )
     .pr_write_query_text_for(output, oq, x_query, query_url, api_key, records)
     success <- TRUE
     return(structure(output, cost = cost))
@@ -620,21 +660,32 @@ fetch_query_pages <- function(
       cli::cli_progress_update(force = TRUE)
     }
   } else {
-    message(if (identical(state$status, "check_pending")) {
-      paste0(
-        "All pages of `", basename(output), "` were downloaded before; ",
-        "checking them with inconsistency_on_resume = \"",
-        inconsistency_on_resume, "\"."
-      )
-    } else {
-      paste0(
-        "Resuming `", basename(output), "` at page ", page + 1L,
-        " with a cursor from ", cursor_created, " (", .ps_age(cursor_created),
-        " ago). Records that changed since then may appear twice or be ",
-        "missing; see `inconsistency_on_resume`. To fetch the query whole ",
-        "instead, delete `_paging.json`."
-      )
-    })
+    message(
+      if (identical(state$status, "check_pending")) {
+        paste0(
+          "All pages of `",
+          basename(output),
+          "` were downloaded before; ",
+          "checking them with inconsistency_on_resume = \"",
+          inconsistency_on_resume,
+          "\"."
+        )
+      } else {
+        paste0(
+          "Resuming `",
+          basename(output),
+          "` at page ",
+          page + 1L,
+          " with a cursor from ",
+          cursor_created,
+          " (",
+          .ps_age(cursor_created),
+          " ago). Records that changed since then may appear twice or be ",
+          "missing; see `inconsistency_on_resume`. To fetch the query whole ",
+          "instead, delete `_paging.json`."
+        )
+      }
+    )
     # Catch up the progress with the pages saved before
     if (!is.null(progressor)) {
       share_done <- min(page * page_share, 1)
@@ -648,7 +699,9 @@ fetch_query_pages <- function(
   # Continue with remaining pages if needed. For a sample, meta$count is the
   # sample size.
   sample_pages <- if (sampled) ceiling(data$meta$count / per_page) else NA
-  while (if (sampled) page < sample_pages else !is.null(data$meta$next_cursor)) {
+  while (
+    if (sampled) page < sample_pages else !is.null(data$meta$next_cursor)
+  ) {
     page <- page + 1L
 
     if (!is.null(pages) && page > pages) {
@@ -725,8 +778,13 @@ fetch_query_pages <- function(
         data$meta$count
       }
       check <- tryCatch(
-        .ps_check(output, inconsistency_on_resume, records_end,
-                  cursor_created, basename(output)),
+        .ps_check(
+          output,
+          inconsistency_on_resume,
+          records_end,
+          cursor_created,
+          basename(output)
+        ),
         openalexPro_inconsistency = function(e) {
           # Keep everything, so a rerun with another choice needs no download
           save_state(status = "check_pending", records_end = records_end)
@@ -742,8 +800,16 @@ fetch_query_pages <- function(
     }
   }
 
-  .pr_write_query_record(output, query_url, if (is.null(oq)) "url" else "oqo",
-                         oq %||% x_query, records, cost, started, extra = extra)
+  .pr_write_query_record(
+    output,
+    query_url,
+    if (is.null(oq)) "url" else "oqo",
+    oq %||% x_query,
+    records,
+    cost,
+    started,
+    extra = extra
+  )
   .pr_write_query_text_for(output, oq, x_query, query_url, api_key, records)
   success <- TRUE
 
@@ -758,8 +824,16 @@ fetch_query_pages <- function(
 #'
 #' @keywords internal
 #' @noRd
-.pr_write_query_record <- function(output, query_url, via, x_query, records,
-                                   cost, started, extra = NULL) {
+.pr_write_query_record <- function(
+  output,
+  query_url,
+  via,
+  x_query,
+  records,
+  cost,
+  started,
+  extra = NULL
+) {
   record <- list(
     query_url = .pr_strip_key(query_url),
     via = via,
@@ -783,8 +857,14 @@ fetch_query_pages <- function(
 #' echoes in `meta$x_query` (`via = "url"`). A single record has neither.
 #' @keywords internal
 #' @noRd
-.pr_write_query_text_for <- function(output, oq, x_query, query_url, api_key,
-                                     records) {
+.pr_write_query_text_for <- function(
+  output,
+  oq,
+  x_query,
+  query_url,
+  api_key,
+  records
+) {
   .pr_write_query_text(
     output,
     oqo = oq$oqo %||% x_query$oqo,
@@ -855,13 +935,18 @@ collect_leaf_queries <- function(x, path_parts = character(0)) {
   )
   queries <- vapply(leaf_paths[shown], paste, character(1), collapse = "/")
   stop(
-    length(failed), " of ", length(result), " queries failed (",
-    length(result) - length(failed), " completed).\n",
+    length(failed),
+    " of ",
+    length(result),
+    " queries failed (",
+    length(result) - length(failed),
+    " completed).\n",
     paste0("  ", queries, ": ", reasons, collapse = "\n"),
     if (length(failed) > length(shown)) {
       paste0("\n  ... and ", length(failed) - length(shown), " more")
     },
-    "\nOutput: ", output,
+    "\nOutput: ",
+    output,
     "\nRe-run with `resume = TRUE` to fetch only the failed and unfinished queries.",
     # The reasons above are shortened; keep the way out of an inconsistency
     # (matched on the inconsistency message itself, not on the argument name,
@@ -885,6 +970,10 @@ collect_leaf_queries <- function(x, path_parts = character(0)) {
 #' @keywords internal
 #' @noRd
 .pr_bare_ids <- function(resp) {
-  gsub('"https?://openalex\\.org/([A-Za-z][0-9]+)"', '"\\1"',
-       httr2::resp_body_string(resp), perl = TRUE)
+  gsub(
+    '"https?://openalex\\.org/([A-Za-z][0-9]+)"',
+    '"\\1"',
+    httr2::resp_body_string(resp),
+    perl = TRUE
+  )
 }

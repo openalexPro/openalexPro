@@ -18,10 +18,14 @@ keypaper_dir <- function(env = parent.frame()) {
 
 test_that("pro_request_jsonl checks its arguments", {
   withr::local_options(lifecycle_verbosity = "quiet")
-  expect_error(suppressWarnings(pro_request_jsonl(input_json = "x")),
-               "No `output` output folder specified!")
-  expect_error(suppressWarnings(pro_request_jsonl(output = "x")),
-               "No `input_json`_dir to convert specified!")
+  expect_error(
+    suppressWarnings(pro_request_jsonl(input_json = "x")),
+    "No `output` output folder specified!"
+  )
+  expect_error(
+    suppressWarnings(pro_request_jsonl(output = "x")),
+    "No `input_json`_dir to convert specified!"
+  )
 
   out <- withr::local_tempdir()
   expect_error(
@@ -30,15 +34,23 @@ test_that("pro_request_jsonl checks its arguments", {
   )
   empty <- withr::local_tempdir()
   expect_error(
-    suppressWarnings(pro_request_jsonl(input_json = empty, output = out,
-                                       overwrite = TRUE, progress = FALSE)),
+    suppressWarnings(pro_request_jsonl(
+      input_json = empty,
+      output = out,
+      overwrite = TRUE,
+      progress = FALSE
+    )),
     "No JSON files found in `input_json`!"
   )
   writeLines("{}", file.path(empty, "results_page_1.json"))
   writeLines("{}", file.path(empty, "single_2.json"))
   expect_error(
-    suppressWarnings(pro_request_jsonl(input_json = empty, output = out,
-                                       overwrite = TRUE, progress = FALSE)),
+    suppressWarnings(pro_request_jsonl(
+      input_json = empty,
+      output = out,
+      overwrite = TRUE,
+      progress = FALSE
+    )),
     "All JSON files must be of the same type!"
   )
 })
@@ -49,7 +61,13 @@ test_that("pro_request_jsonl converts verbosely, drops empty pages and deletes i
   # JSONL file is removed
   out <- file.path(dirname(input), "jsonl")
   msgs <- capture_messages(suppressWarnings(
-    pro_request_jsonl(input, out, verbose = TRUE, progress = FALSE, delete_input = TRUE)
+    pro_request_jsonl(
+      input,
+      out,
+      verbose = TRUE,
+      progress = FALSE,
+      delete_input = TRUE
+    )
   ))
   expect_match(msgs, "Preparing 1 of 2 : ", all = FALSE)
   expect_match(msgs, "^Done", all = FALSE)
@@ -61,13 +79,20 @@ test_that("pro_request_jsonl converts verbosely, drops empty pages and deletes i
 # --- pro_request_jsonl_parquet (deprecated) -----------------------------------
 
 test_that("pro_request_jsonl_parquet checks its arguments", {
-  expect_error(suppressWarnings(pro_request_jsonl_parquet(output = "x")),
-               "No `input_jsonl` to convert specified!")
-  expect_error(suppressWarnings(pro_request_jsonl_parquet(input_jsonl = "x")),
-               "No output to convert to specified!")
+  expect_error(
+    suppressWarnings(pro_request_jsonl_parquet(output = "x")),
+    "No `input_jsonl` to convert specified!"
+  )
+  expect_error(
+    suppressWarnings(pro_request_jsonl_parquet(input_jsonl = "x")),
+    "No output to convert to specified!"
+  )
   out <- withr::local_tempdir()
   expect_error(
-    suppressWarnings(pro_request_jsonl_parquet(input_jsonl = "x", output = out)),
+    suppressWarnings(pro_request_jsonl_parquet(
+      input_jsonl = "x",
+      output = out
+    )),
     "exists.\nEither specify `overwrite = TRUE`"
   )
   empty <- withr::local_tempdir()
@@ -86,18 +111,28 @@ test_that("pro_request_jsonl_parquet checks its arguments", {
 test_that("pro_request_jsonl_parquet replaces output, reads all rows and deletes input", {
   input <- file.path(withr::local_tempdir(), "jsonl")
   dir.create(input)
-  writeLines(c('{"id": "W1", "n": 1}', '{"id": "W2", "n": 2}'),
-             file.path(input, "results_page_1.json"))
+  writeLines(
+    c('{"id": "W1", "n": 1}', '{"id": "W2", "n": 2}'),
+    file.path(input, "results_page_1.json")
+  )
   out <- file.path(dirname(input), "pq")
   dir.create(out)
   writeLines("old", file.path(out, "old.txt"))
   suppressWarnings(
-    pro_request_jsonl_parquet(input, out, overwrite = TRUE, verbose = FALSE,
-                              sample_size = 0, delete_input = TRUE)
+    pro_request_jsonl_parquet(
+      input,
+      out,
+      overwrite = TRUE,
+      verbose = FALSE,
+      sample_size = 0,
+      delete_input = TRUE
+    )
   )
   expect_false(file.exists(file.path(out, "old.txt")))
-  expect_equal(arrow::read_parquet(file.path(out, "results_page_1.parquet"))$id,
-               c("W1", "W2"))
+  expect_equal(
+    arrow::read_parquet(file.path(out, "results_page_1.parquet"))$id,
+    c("W1", "W2")
+  )
   expect_false(dir.exists(input))
 })
 
@@ -121,16 +156,26 @@ test_that("pro_download_content checks api_key and ids", {
 test_that("pro_download_content reports HTTP and write errors per ID", {
   httr2::local_mocked_responses(function(req) {
     if (grepl("W403", req$url, fixed = TRUE)) {
-      return(httr2::response(403, headers = list("content-type" = "application/json"),
-                             body = charToRaw('{"error":"forbidden"}')))
+      return(httr2::response(
+        403,
+        headers = list("content-type" = "application/json"),
+        body = charToRaw('{"error":"forbidden"}')
+      ))
     }
-    httr2::response(200, headers = list("content-type" = "application/pdf"),
-                    body = as.raw(c(0x25, 0x50, 0x44, 0x46)))
+    httr2::response(
+      200,
+      headers = list("content-type" = "application/pdf"),
+      body = as.raw(c(0x25, 0x50, 0x44, 0x46))
+    )
   })
   out <- withr::local_tempdir()
   dir.create(file.path(out, "Wdir.pdf")) # a directory: the PDF cannot be written
   msgs <- capture_messages(suppressWarnings(
-    res <- pro_download_content(c("W403", "Wdir", "Wok"), output = out, api_key = "k")
+    res <- pro_download_content(
+      c("W403", "Wdir", "Wok"),
+      output = out,
+      api_key = "k"
+    )
   ))
   expect_equal(res$status, c("error", "error", "ok"))
   expect_equal(res$message[1], "HTTP 403")
@@ -157,7 +202,10 @@ test_that("compatibility_report renders the bundled report in output", {
     },
     .package = "quarto"
   )
-  local_mocked_bindings(browseURL = function(url, ...) opened <<- url, .package = "utils")
+  local_mocked_bindings(
+    browseURL = function(url, ...) opened <<- url,
+    .package = "utils"
+  )
   out_dir <- file.path(withr::local_tempdir(), "report")
 
   res <- compatibility_report(output = out_dir, open = FALSE, verbose = FALSE)
@@ -175,8 +223,12 @@ test_that("compatibility_report renders the bundled report in output", {
 
 test_that("id_block computes blocks from short, long and path IDs", {
   expect_identical(
-    id_block(c("W2741809807", "https://openalex.org/W1234567890",
-               "https://openalex.org/domains/2", "A9999")),
+    id_block(c(
+      "W2741809807",
+      "https://openalex.org/W1234567890",
+      "https://openalex.org/domains/2",
+      "A9999"
+    )),
     c(274180L, 123456L, 0L, 0L)
   )
 })
@@ -186,15 +238,28 @@ test_that("id_block computes blocks from short, long and path IDs", {
 test_that("jq_execute adds the extra columns to every record", {
   out <- withr::local_tempfile(fileext = ".jsonl")
   jq_execute(
-    input_json = test_path("..", "fixtures", "keypaper_json", "results_page_1.json"),
+    input_json = test_path(
+      "..",
+      "fixtures",
+      "keypaper_json",
+      "results_page_1.json"
+    ),
     output_jsonl = out,
     add_columns = list(project = "keypaper", batch = "b1")
   )
   recs <- lapply(readLines(out), jsonlite::fromJSON)
   expect_gt(length(recs), 0L)
-  expect_true(all(vapply(recs, function(r) identical(r$project, "keypaper"), NA)))
+  expect_true(all(vapply(
+    recs,
+    function(r) identical(r$project, "keypaper"),
+    NA
+  )))
   expect_true(all(vapply(recs, function(r) identical(r$batch, "b1"), NA)))
-  expect_true(all(vapply(recs, function(r) is.null(r$abstract_inverted_index), NA)))
+  expect_true(all(vapply(
+    recs,
+    function(r) is.null(r$abstract_inverted_index),
+    NA
+  )))
 })
 
 # --- pro_compact_parquet ------------------------------------------------------
@@ -202,8 +267,10 @@ test_that("jq_execute adds the extra columns to every record", {
 test_that("pro_compact_parquet reports what it compacted when verbose", {
   dir <- withr::local_tempdir()
   for (i in 1:3) {
-    arrow::write_parquet(data.frame(id = paste0("W", i), page = as.character(i)),
-                         file.path(dir, sprintf("results_page_%d.parquet", i)))
+    arrow::write_parquet(
+      data.frame(id = paste0("W", i), page = as.character(i)),
+      file.path(dir, sprintf("results_page_%d.parquet", i))
+    )
   }
   expect_message(
     pro_compact_parquet(dir, rows = 10, verbose = TRUE),

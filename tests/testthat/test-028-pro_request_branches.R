@@ -17,7 +17,11 @@ test_that("pro_fetch rejects an API key that is not a single string", {
 test_that("pro_fetch warns about count_only and refuses count_only = TRUE", {
   expect_error(
     expect_warning(
-      pro_fetch(url2, project_folder = withr::local_tempdir(), count_only = TRUE),
+      pro_fetch(
+        url2,
+        project_folder = withr::local_tempdir(),
+        count_only = TRUE
+      ),
       "`count_only` is set"
     ),
     "not supported in `pro_fetch\\(\\)`"
@@ -46,8 +50,15 @@ test_that("pro_fetch stops on existing subfolders unless overwrite = TRUE", {
     }
   )
   expect_warning(
-    pro_fetch(url2, project_folder = pf, overwrite = TRUE, api_key = "",
-              count_only = FALSE, workers = 3, download_workers = 2),
+    pro_fetch(
+      url2,
+      project_folder = pf,
+      overwrite = TRUE,
+      api_key = "",
+      count_only = FALSE,
+      workers = 3,
+      download_workers = 2
+    ),
     "`count_only` is set"
   )
   expect_false(file.exists(file.path(pf, "json", "old.txt")))
@@ -75,8 +86,14 @@ test_that("pro_request announces the error log and sends no key for ''", {
   httr2::local_mocked_responses(mock_cursor(log, n = 2))
   out <- file.path(withr::local_tempdir(), "json")
   expect_message(
-    pro_request(url2, output = out, api_key = "", via = "url", progress = FALSE,
-                error_log = file.path(dirname(out), "err.log")),
+    pro_request(
+      url2,
+      output = out,
+      api_key = "",
+      via = "url",
+      progress = FALSE,
+      error_log = file.path(dirname(out), "err.log")
+    ),
     "error log file: .*err.log"
   )
   expect_equal(ids_in(out), c("W1", "W2"))
@@ -94,8 +111,14 @@ test_that("pro_request stops on an existing output unless overwrite = TRUE", {
   expect_length(log$requests, 0L)
 
   suppressMessages(expect_message(
-    pro_request(url2, output = out, via = "url", progress = FALSE,
-                overwrite = TRUE, verbose = TRUE),
+    pro_request(
+      url2,
+      output = out,
+      via = "url",
+      progress = FALSE,
+      overwrite = TRUE,
+      verbose = TRUE
+    ),
     "Deleting and recreating"
   ))
   expect_false(file.exists(file.path(out, "old.txt")))
@@ -111,8 +134,13 @@ test_that("pro_request with a list stops on an existing output unless overwrite 
     pro_request(list(a = url2), output = out, via = "url", progress = FALSE),
     "exists.\nEither specify `overwrite = TRUE`"
   )
-  pro_request(list(a = url2), output = out, via = "url", progress = FALSE,
-              overwrite = TRUE)
+  pro_request(
+    list(a = url2),
+    output = out,
+    via = "url",
+    progress = FALSE,
+    overwrite = TRUE
+  )
   expect_false(file.exists(file.path(out, "old.txt")))
   expect_equal(ids_in(file.path(out, "a")), c("W1", "W2"))
 })
@@ -121,7 +149,12 @@ test_that("pro_request with a list and no output reports every query as failed",
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, n = 2))
   expect_error(
-    pro_request(list(a = url2, b = url2), output = NULL, via = "url", progress = FALSE),
+    pro_request(
+      list(a = url2, b = url2),
+      output = NULL,
+      via = "url",
+      progress = FALSE
+    ),
     "2 of 2 queries failed \\(0 completed\\).*a: No `output` specified!"
   )
   expect_length(log$requests, 0L)
@@ -132,8 +165,12 @@ test_that("pro_request lists at most 10 failed queries", {
   httr2::local_mocked_responses(mock_cursor(log, n = 2, fail_at = 0L))
   queries <- setNames(rep(list(url2), 12), paste0("q", 1:12))
   suppressMessages(expect_error(
-    pro_request(queries, output = file.path(withr::local_tempdir(), "json"),
-                via = "url", progress = FALSE),
+    pro_request(
+      queries,
+      output = file.path(withr::local_tempdir(), "json"),
+      via = "url",
+      progress = FALSE
+    ),
     "12 of 12 queries failed.*q10: .*\\.\\.\\. and 2 more"
   ))
 })
@@ -142,10 +179,16 @@ test_that("pro_request lists at most 10 failed queries", {
 
 test_that("pro_request treats a non-numeric cost header as zero", {
   httr2::local_mocked_responses(function(req) {
-    httr2::response(200, headers = list(
-      "content-type" = "application/json",
-      "x-ratelimit-credits-used" = "n/a"
-    ), body = charToRaw('{"meta":{"count":1,"per_page":2,"next_cursor":null},"results":[{"id":"W1"}]}'))
+    httr2::response(
+      200,
+      headers = list(
+        "content-type" = "application/json",
+        "x-ratelimit-credits-used" = "n/a"
+      ),
+      body = charToRaw(
+        '{"meta":{"count":1,"per_page":2,"next_cursor":null},"results":[{"id":"W1"}]}'
+      )
+    )
   })
   out <- file.path(withr::local_tempdir(), "json")
   pro_request(url2, output = out, via = "url", progress = FALSE)
@@ -158,19 +201,32 @@ test_that("pro_request verbose reports the OQL and each page", {
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, n = 3))
   msgs <- capture_messages(
-    pro_request(url2, output = file.path(withr::local_tempdir(), "oqo"),
-                via = "oqo", progress = FALSE, verbose = TRUE)
+    pro_request(
+      url2,
+      output = file.path(withr::local_tempdir(), "oqo"),
+      via = "oqo",
+      progress = FALSE,
+      verbose = TRUE
+    )
   )
-  expect_match(msgs, "Query \\(OQL\\): get works where type is \\(article\\)", all = FALSE)
+  expect_match(
+    msgs,
+    "Query \\(OQL\\): get works where type is \\(article\\)",
+    all = FALSE
+  )
   expect_match(msgs, "Downloading page 2", all = FALSE)
   expect_false(any(grepl("^URL: ", msgs))) # POST: no URL to show
 
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, n = 3))
   msgs <- capture_messages(
-    pro_request(paste0(url2, "&api_key=secret"),
-                output = file.path(withr::local_tempdir(), "url"),
-                via = "url", progress = FALSE, verbose = TRUE)
+    pro_request(
+      paste0(url2, "&api_key=secret"),
+      output = file.path(withr::local_tempdir(), "url"),
+      via = "url",
+      progress = FALSE,
+      verbose = TRUE
+    )
   )
   expect_match(msgs, "Downloading page 2", all = FALSE)
   url_msg <- grep("^URL: ", msgs, value = TRUE)
@@ -185,15 +241,24 @@ test_that("pro_request completes the progress when there are fewer pages than co
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, n = 4, count = 10))
   suppressMessages(
-    pro_request(url2, output = file.path(out, "scalar"), via = "url", progress = TRUE)
+    pro_request(
+      url2,
+      output = file.path(out, "scalar"),
+      via = "url",
+      progress = TRUE
+    )
   )
   expect_equal(ids_in(file.path(out, "scalar")), paste0("W", 1:4))
 
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, n = 4, count = 10))
   suppressMessages(
-    pro_request(list(a = url2), output = file.path(out, "list"), via = "url",
-                progress = TRUE)
+    pro_request(
+      list(a = url2),
+      output = file.path(out, "list"),
+      via = "url",
+      progress = TRUE
+    )
   )
   expect_equal(ids_in(file.path(out, "list", "a")), paste0("W", 1:4))
   expect_false(file.exists(file.path(out, "list", "a", "00_in.progress")))
@@ -201,23 +266,44 @@ test_that("pro_request completes the progress when there are fewer pages than co
 
 test_that("pro_request with progress saves single records from a list", {
   httr2::local_mocked_responses(function(req) {
-    httr2::response(200, headers = list("content-type" = "application/json"),
-                    body = charToRaw(sprintf('{"id":"%s"}', basename(httr2::url_parse(req$url)$path))))
+    httr2::response(
+      200,
+      headers = list("content-type" = "application/json"),
+      body = charToRaw(sprintf(
+        '{"id":"%s"}',
+        basename(httr2::url_parse(req$url)$path)
+      ))
+    )
   })
   out <- file.path(withr::local_tempdir(), "json")
   suppressMessages(pro_request(
-    list(a = "https://api.openalex.org/works/W1", b = "https://api.openalex.org/works/W2"),
-    output = out, via = "url", progress = TRUE
+    list(
+      a = "https://api.openalex.org/works/W1",
+      b = "https://api.openalex.org/works/W2"
+    ),
+    output = out,
+    via = "url",
+    progress = TRUE
   ))
-  expect_equal(jsonlite::read_json(file.path(out, "a", "single_1.json"))$id, "W1")
-  expect_equal(jsonlite::read_json(file.path(out, "b", "single_1.json"))$id, "W2")
+  expect_equal(
+    jsonlite::read_json(file.path(out, "a", "single_1.json"))$id,
+    "W1"
+  )
+  expect_equal(
+    jsonlite::read_json(file.path(out, "b", "single_1.json"))$id,
+    "W2"
+  )
 })
 
 test_that("resume with progress skips finished leaves and catches up the bar", {
   out <- file.path(withr::local_tempdir(), "json")
   # Interrupted leaf `b` (pages 1-2 saved), finished leaf `a`
   log <- new.env()
-  httr2::local_mocked_responses(mock_cursor(log, fail_at = 4L, fail_if = "type:book"))
+  httr2::local_mocked_responses(mock_cursor(
+    log,
+    fail_at = 4L,
+    fail_if = "type:book"
+  ))
   queries <- list(
     a = "https://api.openalex.org/works?filter=type:article&per_page=2",
     b = "https://api.openalex.org/works?filter=type:book&per_page=2"
@@ -229,7 +315,13 @@ test_that("resume with progress skips finished leaves and catches up the bar", {
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log))
   msgs <- capture_messages(
-    pro_request(queries, output = out, via = "url", progress = TRUE, resume = TRUE)
+    pro_request(
+      queries,
+      output = out,
+      via = "url",
+      progress = TRUE,
+      resume = TRUE
+    )
   )
   expect_match(msgs, "Resuming `b` at page 3", all = FALSE)
   expect_equal(page_cursors(log), "c4") # `a` untouched, `b` continues
@@ -240,12 +332,21 @@ test_that("resume with progress skips finished leaves and catches up the bar", {
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log, fail_at = 4L))
   suppressMessages(
-    expect_error(pro_request(url2, output = single, via = "url", progress = FALSE), "404")
+    expect_error(
+      pro_request(url2, output = single, via = "url", progress = FALSE),
+      "404"
+    )
   )
   log <- new.env()
   httr2::local_mocked_responses(mock_cursor(log))
   msgs <- capture_messages(
-    pro_request(url2, output = single, via = "url", progress = TRUE, resume = TRUE)
+    pro_request(
+      url2,
+      output = single,
+      via = "url",
+      progress = TRUE,
+      resume = TRUE
+    )
   )
   expect_match(msgs, "Resuming `json` at page 3", all = FALSE)
   expect_equal(ids_in(single), paste0("W", 1:5))
@@ -254,7 +355,10 @@ test_that("resume with progress skips finished leaves and catches up the bar", {
 test_that(".pr_report_cost ignores queries without cost", {
   expect_null(.pr_report_cost(list(NULL, NULL)))
   expect_message(
-    total <- .pr_report_cost(list(c(requests = 2, credits = 3, usd = 0.5), NULL)),
+    total <- .pr_report_cost(list(
+      c(requests = 2, credits = 3, usd = 0.5),
+      NULL
+    )),
     "2 requests, 3 credits"
   )
   expect_equal(total[["usd"]], 0.5)

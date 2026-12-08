@@ -40,7 +40,10 @@
     } else if (!is.null(q$oql)) {
       list(oql = q$oql)
     } else {
-      stop("`query_url` has neither an entity path nor `oql` / `oqo`.", call. = FALSE)
+      stop(
+        "`query_url` has neither an entity path nor `oql` / `oqo`.",
+        call. = FALSE
+      )
     }
   } else {
     drop <- c("select", "sort", "per_page", "page", "cursor", "api_key")
@@ -48,9 +51,14 @@
     oxurl <- paste0("/", path)
     if (length(rest) > 0L) {
       oxurl <- paste0(
-        oxurl, "?",
+        oxurl,
+        "?",
         paste(
-          paste0(names(rest), "=", vapply(rest, utils::URLencode, "", reserved = TRUE)),
+          paste0(
+            names(rest),
+            "=",
+            vapply(rest, utils::URLencode, "", reserved = TRUE)
+          ),
           collapse = "&"
         )
       )
@@ -60,7 +68,12 @@
 
   translated <- .oa_translate(root, body, api_key)
 
-  list(oqo = translated$oqo, oql = translated$oql_oneline, view = view, root = root)
+  list(
+    oqo = translated$oqo,
+    oql = translated$oql_oneline,
+    view = view,
+    root = root
+  )
 }
 
 #' Translate and validate a query with OpenAlex's free `/query` endpoint
@@ -75,12 +88,17 @@
     httr2::req_method("POST") |>
     httr2::req_body_json(body, auto_unbox = TRUE) |>
     .oa_auth(api_key) |>
-    httr2::req_user_agent(paste0("openalexPro/", utils::packageVersion("openalexPro")))
+    httr2::req_user_agent(paste0(
+      "openalexPro/",
+      utils::packageVersion("openalexPro")
+    ))
   # A 400 carries the validation messages: inspect it rather than abort.
   resp <- api_call(req, get_html_response = NULL)
   out <- tryCatch(httr2::resp_body_json(resp), error = function(e) NULL)
   errors <- out$validation$errors
-  if (is.null(out$oqo) || isFALSE(out$validation$valid) || length(errors) > 0L) {
+  if (
+    is.null(out$oqo) || isFALSE(out$validation$valid) || length(errors) > 0L
+  ) {
     msgs <- vapply(
       errors,
       function(e) paste0(e$type %||% "error", ": ", e$message %||% ""),
@@ -142,7 +160,12 @@ pro_translate <- function(
       )
     }
   } else if (!is.character(v) || length(v) != 1L || is.na(v) || !nzchar(v)) {
-    stop("`body$", names(body), "` must be a single non-empty string.", call. = FALSE)
+    stop(
+      "`body$",
+      names(body),
+      "` must be a single non-empty string.",
+      call. = FALSE
+    )
   }
   .oa_translate(root, body, api_key)
 }
@@ -153,12 +176,16 @@ pro_translate <- function(
 #' @noRd
 .oqo_is_semantic <- function(oqo) {
   walk <- function(rows) {
-    any(vapply(rows, function(r) {
-      if (!is.null(r$filters)) {
-        return(walk(r$filters))
-      }
-      grepl("search\\.semantic$", r$column_id %||% "")
-    }, logical(1)))
+    any(vapply(
+      rows,
+      function(r) {
+        if (!is.null(r$filters)) {
+          return(walk(r$filters))
+        }
+        grepl("search\\.semantic$", r$column_id %||% "")
+      },
+      logical(1)
+    ))
   }
   length(oqo$filter_rows) > 0L && walk(oqo$filter_rows)
 }
@@ -174,16 +201,26 @@ pro_translate <- function(
 .oa_check_value_limit <- function(urls, limit = 100L) {
   for (u in urls) {
     f <- httr2::url_parse(u)$query$filter
-    if (is.null(f)) next
+    if (is.null(f)) {
+      next
+    }
     parts <- strsplit(f, ",", fixed = TRUE)[[1]]
     parts <- parts[grepl(":", parts, fixed = TRUE)]
     n <- lengths(strsplit(sub("^[^:]*:", "", parts), "|", fixed = TRUE))
     if (any(n > limit)) {
       i <- which.max(n)
       stop(
-        "Filter `", sub(":.*", "", parts[[i]]), "` has ", n[[i]], " values; ",
-        "OpenAlex accepts at most ", limit, " per filter in a URL.\n",
-        "Use `pro_query(..., chunk_limit = ", limit, ")` or less, ",
+        "Filter `",
+        sub(":.*", "", parts[[i]]),
+        "` has ",
+        n[[i]],
+        " values; ",
+        "OpenAlex accepts at most ",
+        limit,
+        " per filter in a URL.\n",
+        "Use `pro_query(..., chunk_limit = ",
+        limit,
+        ")` or less, ",
         "or `via = \"oqo\"` (which accepts more).",
         call. = FALSE
       )

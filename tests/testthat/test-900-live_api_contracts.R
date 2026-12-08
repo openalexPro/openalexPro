@@ -8,7 +8,6 @@ library(testthat)
 #   `collection_api_key` (default "API_openalex", "API_openalex_collection")
 #   devtools::test(filter = "900-live")
 
-
 test_that("live rate-limit endpoint returns expected top-level structure", {
   api_key <- skip_if_not_live_openalex()
 
@@ -23,9 +22,14 @@ test_that("live rate-limit endpoint returns expected top-level structure", {
   expect_type(rl, "list")
   expect_true(all(
     c(
-      "daily_budget_usd", "daily_used_usd", "daily_remaining_usd",
-      "resets_at", "resets_in_seconds", "endpoint_costs_usd"
-    ) %in% names(rl)
+      "daily_budget_usd",
+      "daily_used_usd",
+      "daily_remaining_usd",
+      "resets_at",
+      "resets_in_seconds",
+      "endpoint_costs_usd"
+    ) %in%
+      names(rl)
   ))
   expect_type(rl$endpoint_costs_usd, "list")
   expect_true(is.numeric(rl$resets_in_seconds))
@@ -41,7 +45,10 @@ test_that("live works request returns stable meta and result structure", {
     options = list(per_page = 5)
   )
 
-  output_json <- file.path(tempdir(), paste0("live_contract_", as.integer(Sys.time())))
+  output_json <- file.path(
+    tempdir(),
+    paste0("live_contract_", as.integer(Sys.time()))
+  )
   on.exit(unlink(output_json, recursive = TRUE, force = TRUE), add = TRUE)
 
   output_json <- pro_request(
@@ -54,7 +61,11 @@ test_that("live works request returns stable meta and result structure", {
   )
 
   # page files only: `_query.json` (the query record) sorts before them
-  json_files <- list.files(output_json, pattern = "^results_page_[0-9]+\\.json$", full.names = TRUE)
+  json_files <- list.files(
+    output_json,
+    pattern = "^results_page_[0-9]+\\.json$",
+    full.names = TRUE
+  )
   expect_true(length(json_files) >= 1)
 
   payload <- jsonlite::read_json(json_files[[1]], simplifyVector = FALSE)
@@ -115,16 +126,32 @@ test_that("live pro_collection(): create, import, member IDs, then delete", {
   # Collections need a personal key; other keys get 401.
   key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key")
   if (is.null(key)) {
-    skip("No personal OpenAlex key in the keyring entry of `collection_api_key`.")
+    skip(
+      "No personal OpenAlex key in the keyring entry of `collection_api_key`."
+    )
   }
   pf <- withr::local_tempdir()
-  q <- pro_query("works", search = "coral bleaching", publication_year = 2024,
-                 type = "review")
-  f <- pro_collection(q, name = paste("openalexPro live test", Sys.time()),
-                      project_folder = pf, api_key = key, progress = FALSE)
+  q <- pro_query(
+    "works",
+    search = "coral bleaching",
+    publication_year = 2024,
+    type = "review"
+  )
+  f <- pro_collection(
+    q,
+    name = paste("openalexPro live test", Sys.time()),
+    project_folder = pf,
+    api_key = key,
+    progress = FALSE
+  )
   rec <- jsonlite::read_json(file.path(f, "_collection.json"))
-  withr::defer(.col_req("https://api.openalex.org", "DELETE",
-                        c("collections", rec$collection_id), key, ok = c(204L, 404L)))
+  withr::defer(.col_req(
+    "https://api.openalex.org",
+    "DELETE",
+    c("collections", rec$collection_id),
+    key,
+    ok = c(204L, 404L)
+  ))
 
   expect_match(rec$collection_id, "^col_")
   expect_gt(rec$member_count, 0)
@@ -133,6 +160,9 @@ test_that("live pro_collection(): create, import, member IDs, then delete", {
   expect_equal(nrow(ids), rec$member_count)
   expect_match(ids$id[[1]], "^W")
   # the collection works as a filter
-  n <- pro_count(pro_query("works", collection = rec$collection_id), api_key = key)$count
+  n <- pro_count(
+    pro_query("works", collection = rec$collection_id),
+    api_key = key
+  )$count
   expect_equal(n, rec$member_count)
 })

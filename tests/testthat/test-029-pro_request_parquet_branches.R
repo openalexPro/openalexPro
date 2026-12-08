@@ -27,7 +27,12 @@ test_that("pro_request_parquet requires input_json and output", {
 test_that("pro_request_parquet stops when there are no page files", {
   out <- file.path(withr::local_tempdir(), "pq")
   expect_error(
-    pro_request_parquet(withr::local_tempdir(), out, progress = FALSE, verbose = FALSE),
+    pro_request_parquet(
+      withr::local_tempdir(),
+      out,
+      progress = FALSE,
+      verbose = FALSE
+    ),
     "No JSON files found in `input_json`!"
   )
 })
@@ -43,9 +48,15 @@ test_that("pro_request_parquet replaces an existing output only with overwrite =
   )
 
   msgs <- capture_messages(
-    pro_request_parquet(input, out, overwrite = TRUE, progress = FALSE,
-                        verbose = TRUE, sample_size = 0,
-                        add_columns = list(project = "keypaper", run = 7))
+    pro_request_parquet(
+      input,
+      out,
+      overwrite = TRUE,
+      progress = FALSE,
+      verbose = TRUE,
+      sample_size = 0,
+      add_columns = list(project = "keypaper", run = 7)
+    )
   )
   expect_match(msgs, "Inferring schema from 2 sampled file\\(s\\)", all = FALSE)
   expect_match(msgs, "Applied baseline schema for entity 'works'", all = FALSE)
@@ -60,7 +71,13 @@ test_that("pro_request_parquet with schema = 'none' keeps the inferred types", {
   input <- keypaper_copy()
   out <- file.path(dirname(input), "pq")
   msgs <- capture_messages(
-    pro_request_parquet(input, out, schema = "none", progress = FALSE, verbose = TRUE)
+    pro_request_parquet(
+      input,
+      out,
+      schema = "none",
+      progress = FALSE,
+      verbose = TRUE
+    )
   )
   expect_false(any(grepl("Applied baseline schema", msgs)))
   expect_gt(nrow(read_pq(out)), 0L)
@@ -69,10 +86,14 @@ test_that("pro_request_parquet with schema = 'none' keeps the inferred types", {
 test_that("pro_request_parquet converts single records (no results array)", {
   input <- file.path(withr::local_tempdir(), "json")
   dir.create(input)
-  writeLines('{"id": "https://openalex.org/W1", "title": "One"}',
-             file.path(input, "single_1.json"))
-  writeLines('{"id": "https://openalex.org/W2", "title": "Two"}',
-             file.path(input, "single_2.json"))
+  writeLines(
+    '{"id": "https://openalex.org/W1", "title": "One"}',
+    file.path(input, "single_1.json")
+  )
+  writeLines(
+    '{"id": "https://openalex.org/W2", "title": "Two"}',
+    file.path(input, "single_2.json")
+  )
   out <- file.path(dirname(input), "pq")
   pro_request_parquet(input, out, progress = FALSE, verbose = FALSE)
   df <- read_pq(out)
@@ -83,11 +104,14 @@ test_that("pro_request_parquet converts single records (no results array)", {
 test_that("empty results get the columns of the queried entity's baseline", {
   input <- file.path(withr::local_tempdir(), "json")
   dir.create(input)
-  writeLines('{"meta": {"count": 0, "next_cursor": null}, "results": []}',
-             file.path(input, "results_page_1.json"))
+  writeLines(
+    '{"meta": {"count": 0, "next_cursor": null}, "results": []}',
+    file.path(input, "results_page_1.json")
+  )
   jsonlite::write_json(
     list(query_url = "https://api.openalex.org/authors?filter=x:y"),
-    file.path(input, "_query.json"), auto_unbox = TRUE
+    file.path(input, "_query.json"),
+    auto_unbox = TRUE
   )
   out <- file.path(dirname(input), "pq")
   msgs <- capture_messages(
@@ -95,18 +119,31 @@ test_that("empty results get the columns of the queried entity's baseline", {
   )
   # DuckDB cannot unnest an empty array, so the runtime inference fails
   expect_match(msgs, "Schema inference failed", all = FALSE)
-  expect_match(msgs, "using the baseline schema for entity 'authors'", all = FALSE)
+  expect_match(
+    msgs,
+    "using the baseline schema for entity 'authors'",
+    all = FALSE
+  )
   expect_true(file.exists(file.path(out, "query=query", "_query.json")))
 })
 
 test_that(".prr_query_entity finds no entity in a root-endpoint (OQL) URL", {
   d <- withr::local_tempdir()
-  jsonlite::write_json(list(query_url = "https://api.openalex.org/?oql=get%20works"),
-                       file.path(d, "_query.json"), auto_unbox = TRUE)
+  jsonlite::write_json(
+    list(query_url = "https://api.openalex.org/?oql=get%20works"),
+    file.path(d, "_query.json"),
+    auto_unbox = TRUE
+  )
   expect_null(.prr_query_entity(file.path(d, "results_page_1.json")))
-  jsonlite::write_json(list(oqo = list(get_rows = "sources")),
-                       file.path(d, "_query.json"), auto_unbox = TRUE)
-  expect_equal(.prr_query_entity(file.path(d, "results_page_1.json")), "sources")
+  jsonlite::write_json(
+    list(oqo = list(get_rows = "sources")),
+    file.path(d, "_query.json"),
+    auto_unbox = TRUE
+  )
+  expect_equal(
+    .prr_query_entity(file.path(d, "results_page_1.json")),
+    "sources"
+  )
 })
 
 test_that("a page that fails to convert is reported and its input kept", {
@@ -120,8 +157,15 @@ test_that("a page that fails to convert is reported and its input kept", {
   msgs <- character(0)
   expect_warning(
     withCallingHandlers(
-      pro_request_parquet(input, out, progress = FALSE, verbose = TRUE,
-                          on_error = "warn", delete_input = TRUE, resume = TRUE),
+      pro_request_parquet(
+        input,
+        out,
+        progress = FALSE,
+        verbose = TRUE,
+        on_error = "warn",
+        delete_input = TRUE,
+        resume = TRUE
+      ),
       message = function(m) {
         msgs <<- c(msgs, conditionMessage(m))
         invokeRestart("muffleMessage")
@@ -132,8 +176,16 @@ test_that("a page that fails to convert is reported and its input kept", {
   expect_match(msgs, "Failed to convert results_page_2.json", all = FALSE)
   expect_true(dir.exists(input)) # not deleted: it holds the failed page
   expect_true(file.exists(file.path(out, "_in.progress")))
-  expect_true(file.exists(file.path(out, "query=query", "results_page_1.parquet")))
-  expect_false(file.exists(file.path(out, "query=query", "results_page_2.parquet")))
+  expect_true(file.exists(file.path(
+    out,
+    "query=query",
+    "results_page_1.parquet"
+  )))
+  expect_false(file.exists(file.path(
+    out,
+    "query=query",
+    "results_page_2.parquet"
+  )))
 })
 
 test_that(".prr_report_failures shows at most 10 files", {
@@ -147,7 +199,14 @@ test_that(".prr_report_failures shows at most 10 files", {
   expect_match(msg, "results_page_10.json: Out of Memory\n", fixed = TRUE)
   expect_match(msg, "... and 2 more", fixed = TRUE)
   expect_false(grepl("more detail", msg, fixed = TRUE))
-  expect_null(.prr_report_failures(1:12, jsons, statuses, "/out", 12L, "ignore"))
+  expect_null(.prr_report_failures(
+    1:12,
+    jsons,
+    statuses,
+    "/out",
+    12L,
+    "ignore"
+  ))
 })
 
 test_that("files failing in a parallel run are retried sequentially", {
@@ -169,8 +228,11 @@ test_that("files failing in a parallel run are retried sequentially", {
   calls <- list()
   local_mocked_bindings(.prr_convert_one = function(fn, ...) {
     args <- list(...)
-    calls[[length(calls) + 1L]] <<- list(fn = basename(fn), memory_limit = args$memory_limit,
-                                         threads = args$threads)
+    calls[[length(calls) + 1L]] <<- list(
+      fn = basename(fn),
+      memory_limit = args$memory_limit,
+      threads = args$threads
+    )
     # page 2 runs out of memory with the per-worker budget
     if (basename(fn) == "results_page_2.json" && identical(args$threads, 1L)) {
       return("Out of Memory Error")
@@ -179,23 +241,38 @@ test_that("files failing in a parallel run are retried sequentially", {
   })
 
   suppressMessages(expect_message(
-    pro_request_parquet(input, out, workers = 2, progress = FALSE, verbose = TRUE,
-                        memory_limit = "1GB", retry_memory_limit = "2GB"),
+    pro_request_parquet(
+      input,
+      out,
+      workers = 2,
+      progress = FALSE,
+      verbose = TRUE,
+      memory_limit = "1GB",
+      retry_memory_limit = "2GB"
+    ),
     "Retrying 1 failed file\\(s\\) sequentially."
   ))
   fns <- vapply(calls, `[[`, "", "fn")
-  expect_equal(fns, c("results_page_1.json", "results_page_2.json", "results_page_2.json"))
+  expect_equal(
+    fns,
+    c("results_page_1.json", "results_page_2.json", "results_page_2.json")
+  )
   expect_equal(calls[[3]]$memory_limit, "2GB")
   expect_null(calls[[3]]$threads)
   expect_equal(calls[[1]]$memory_limit, "1GB")
-  expect_setequal(list.files(file.path(out, "query=query"), "\\.parquet$"),
-                  c("results_page_1.parquet", "results_page_2.parquet"))
+  expect_setequal(
+    list.files(file.path(out, "query=query"), "\\.parquet$"),
+    c("results_page_1.parquet", "results_page_2.parquet")
+  )
   expect_false(file.exists(file.path(out, "_in.progress")))
 })
 
 test_that("pro_request_parquet warns when delete_input cannot delete the input", {
   skip_on_os("windows")
-  skip_if(identical(Sys.info()[["effective_user"]], "root"), "root can delete anything")
+  skip_if(
+    identical(Sys.info()[["effective_user"]], "root"),
+    "root can delete anything"
+  )
   input <- keypaper_copy()
   out <- file.path(withr::local_tempdir(), "pq")
   # unlink(force = TRUE) can empty `input_json`, but not remove it from a
@@ -203,7 +280,13 @@ test_that("pro_request_parquet warns when delete_input cannot delete the input",
   Sys.chmod(dirname(input), "555")
   withr::defer(Sys.chmod(dirname(input), "755"))
   expect_warning(
-    pro_request_parquet(input, out, progress = FALSE, verbose = FALSE, delete_input = TRUE),
+    pro_request_parquet(
+      input,
+      out,
+      progress = FALSE,
+      verbose = FALSE,
+      delete_input = TRUE
+    ),
     "Could not delete `input_json` \\(.*json\\); 0 file\\(s\\) left behind"
   )
   expect_true(dir.exists(input))

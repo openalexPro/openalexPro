@@ -17,8 +17,24 @@
 oapro_example_corpus <- function(output = tempfile()) {
   json <- file.path(output, "json")
   dir.create(json, recursive = TRUE, showWarnings = FALSE)
-  src <- system.file("extdata", "example", "json", package = "openalexPro", mustWork = TRUE)
-  file.copy(list.files(src, full.names = TRUE, all.files = TRUE, no.. = TRUE), json, recursive = TRUE)
-  pro_request_parquet(json, file.path(output, "parquet"), overwrite = TRUE, verbose = FALSE,
-                      progress = FALSE, delete_input = TRUE)
+  src <- system.file(
+    "extdata",
+    "example",
+    "json",
+    package = "openalexPro",
+    mustWork = TRUE
+  )
+  file.copy(
+    list.files(src, full.names = TRUE, all.files = TRUE, no.. = TRUE),
+    json,
+    recursive = TRUE
+  )
+  pro_request_parquet(
+    json,
+    file.path(output, "parquet"),
+    overwrite = TRUE,
+    verbose = FALSE,
+    progress = FALSE,
+    delete_input = TRUE
+  )
 }

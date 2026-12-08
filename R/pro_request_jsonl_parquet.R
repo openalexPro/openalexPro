@@ -183,27 +183,35 @@ pro_request_jsonl_parquet <- function(
   # the same depth in the hierarchy.
   #
   # Hive partition key naming by depth: depth 1 -> "query", depth N -> "query_lN"
-  hive_key <- function(depth) if (depth == 1L) "query" else paste0("query_l", depth)
+  hive_key <- function(depth) {
+    if (depth == 1L) "query" else paste0("query_l", depth)
+  }
 
   input_depth <- length(strsplit(gsub("\\\\", "/", input_jsonl), "/")[[1]])
-  output_files <- vapply(jsons, function(f) {
-    f_parts  <- strsplit(gsub("\\\\", "/", f), "/")[[1]]
-    fname    <- sub("\\.json$", ".parquet", basename(f))
-    rel_parts <- if (length(f_parts) > input_depth + 1L) {
-      f_parts[seq(input_depth + 1L, length(f_parts) - 1L)]
-    } else {
-      character(0)
-    }
-    if (length(rel_parts) > 0L) {
-      hive_dirs <- mapply(
-        function(depth, val) paste0(hive_key(depth), "=", val),
-        seq_along(rel_parts), rel_parts
-      )
-      do.call(file.path, c(list(output), as.list(hive_dirs), list(fname)))
-    } else {
-      file.path(output, fname)
-    }
-  }, character(1), USE.NAMES = FALSE)
+  output_files <- vapply(
+    jsons,
+    function(f) {
+      f_parts <- strsplit(gsub("\\\\", "/", f), "/")[[1]]
+      fname <- sub("\\.json$", ".parquet", basename(f))
+      rel_parts <- if (length(f_parts) > input_depth + 1L) {
+        f_parts[seq(input_depth + 1L, length(f_parts) - 1L)]
+      } else {
+        character(0)
+      }
+      if (length(rel_parts) > 0L) {
+        hive_dirs <- mapply(
+          function(depth, val) paste0(hive_key(depth), "=", val),
+          seq_along(rel_parts),
+          rel_parts
+        )
+        do.call(file.path, c(list(output), as.list(hive_dirs), list(fname)))
+      } else {
+        file.path(output, fname)
+      }
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
 
   # Set up parallel plan ----
   if (!is.null(workers) && workers > 1) {
@@ -212,20 +220,23 @@ pro_request_jsonl_parquet <- function(
   }
 
   # Per-file conversion ----
-  progressr::with_progress({
-    p <- progressr::progressor(along = jsons)
+  progressr::with_progress(
+    {
+      p <- progressr::progressor(along = jsons)
 
-    future.apply::future_lapply(seq_along(jsons), function(i) {
-      result <- convert_json_to_parquet(
-        input_file = jsons[i],
-        output_file = output_files[i],
-        columns_clause = columns_clause,
-        extra_options = sample_opt
-      )
-      p()
-      result
-    })
-  }, handlers = progressr::handler_cli())
+      future.apply::future_lapply(seq_along(jsons), function(i) {
+        result <- convert_json_to_parquet(
+          input_file = jsons[i],
+          output_file = output_files[i],
+          columns_clause = columns_clause,
+          extra_options = sample_opt
+        )
+        p()
+        result
+      })
+    },
+    handlers = progressr::handler_cli()
+  )
 
   if (delete_input) {
     unlink(input_jsonl, recursive = TRUE, force = TRUE)

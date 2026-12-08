@@ -1,0 +1,4 @@
+# air formatter settings of the openalexPro ecosystem (air format .)
+[format]
+line-width = 80
+indent-width = 2

@@ -13,7 +13,7 @@
 #   pages that a compacted file already covers, then continues. An
 #   interruption loses at most the file being written.
 
-.pc_page_pattern      <- "^(results_page|group_by_page|single)_([0-9]+)\\.parquet$"
+.pc_page_pattern <- "^(results_page|group_by_page|single)_([0-9]+)\\.parquet$"
 .pc_compacted_pattern <- "^(results_page|group_by_page|single)s_([0-9]+)-([0-9]+)\\.parquet$"
 
 #' Compact a Parquet dataset into fewer, larger files
@@ -76,19 +76,25 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
   }
   if (any(file.exists(.pro_progress_files(parquet_dir)))) {
     stop(
-      "The conversion into ", parquet_dir, " is not complete (_in.progress). ",
+      "The conversion into ",
+      parquet_dir,
+      " is not complete (_in.progress). ",
       "Complete it with `resume = TRUE` first.",
       call. = FALSE
     )
   }
   dir_abs <- normalizePath(parquet_dir)
   index <- file.path(
-    dirname(dir_abs), paste0(basename(dir_abs), c("_id_idx", "_doi_idx.parquet"))
+    dirname(dir_abs),
+    paste0(basename(dir_abs), c("_id_idx", "_doi_idx.parquet"))
   )
   if (any(file.exists(index))) {
     stop(
-      "An openalexSnapshot index exists for ", parquet_dir, ": ",
-      paste(basename(index[file.exists(index)]), collapse = ", "), ". ",
+      "An openalexSnapshot index exists for ",
+      parquet_dir,
+      ": ",
+      paste(basename(index[file.exists(index)]), collapse = ", "),
+      ". ",
       "It points to files and row numbers that compaction changes. ",
       "Delete the index, compact, and build it again.",
       call. = FALSE
@@ -101,10 +107,17 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
 #' @keywords internal
 #' @noRd
 .pc_check_rows <- function(rows, arg) {
-  if (!is.numeric(rows) || length(rows) != 1L || is.na(rows) ||
-      rows < 1 || rows != round(rows)) {
+  if (
+    !is.numeric(rows) ||
+      length(rows) != 1L ||
+      is.na(rows) ||
+      rows < 1 ||
+      rows != round(rows)
+  ) {
     stop(
-      "`", arg, "` must be a single positive whole number of records, ",
+      "`",
+      arg,
+      "` must be a single positive whole number of records, ",
       "e.g. 250000.",
       call. = FALSE
     )
@@ -119,28 +132,42 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
 #' @keywords internal
 #' @noRd
 .pc_compact <- function(parquet_dir, rows, verbose = FALSE) {
-  files <- list.files(parquet_dir, .pc_page_pattern, recursive = TRUE, full.names = TRUE)
+  files <- list.files(
+    parquet_dir,
+    .pc_page_pattern,
+    recursive = TRUE,
+    full.names = TRUE
+  )
   dirs <- unique(dirname(files))
   n_written <- 0L
   for (d in dirs) {
-    n_written <- n_written + tryCatch(
-      .pc_compact_dir(d, rows),
-      error = function(e) {
-        unlink(list.files(d, "\\.parquet\\.part$", full.names = TRUE))
-        warning(
-          "Could not compact ", d, ": ", conditionMessage(e), "\n",
-          "Its page files that were not compacted are kept; the dataset is ",
-          "complete.",
-          call. = FALSE
-        )
-        0L
-      }
-    )
+    n_written <- n_written +
+      tryCatch(
+        .pc_compact_dir(d, rows),
+        error = function(e) {
+          unlink(list.files(d, "\\.parquet\\.part$", full.names = TRUE))
+          warning(
+            "Could not compact ",
+            d,
+            ": ",
+            conditionMessage(e),
+            "\n",
+            "Its page files that were not compacted are kept; the dataset is ",
+            "complete.",
+            call. = FALSE
+          )
+          0L
+        }
+      )
   }
   if (verbose && length(files) > 0L) {
     message(
-      "Compacted ", length(files), " page file(s) into ", n_written,
-      " file(s) of up to ", format(rows, big.mark = ",", scientific = FALSE),
+      "Compacted ",
+      length(files),
+      " page file(s) into ",
+      n_written,
+      " file(s) of up to ",
+      format(rows, big.mark = ",", scientific = FALSE),
       " records."
     )
   }
@@ -177,9 +204,15 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
     chunk <- .pc_chunks(p$n, rows)
     for (k in unique(chunk)) {
       ck <- p[chunk == k, , drop = FALSE]
-      target <- file.path(dir, sprintf(
-        "%ss_%d-%d.parquet", prefix, ck$number[1L], ck$number[nrow(ck)]
-      ))
+      target <- file.path(
+        dir,
+        sprintf(
+          "%ss_%d-%d.parquet",
+          prefix,
+          ck$number[1L],
+          ck$number[nrow(ck)]
+        )
+      )
       .pc_write(con, ck$file, target, sum(ck$n))
       unlink(ck$file)
       n_written <- n_written + 1L
@@ -193,7 +226,11 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
 #' @noRd
 .pc_pages <- function(dir) {
   f <- list.files(dir, .pc_page_pattern)
-  p <- utils::strcapture(.pc_page_pattern, f, data.frame(prefix = "", number = 0L))
+  p <- utils::strcapture(
+    .pc_page_pattern,
+    f,
+    data.frame(prefix = "", number = 0L)
+  )
   p$file <- file.path(dir, f)
   p[order(p$prefix, p$number), , drop = FALSE]
 }
@@ -205,16 +242,31 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
   out <- logical(length(files))
   for (d in unique(dirname(files))) {
     comp <- list.files(d, .pc_compacted_pattern)
-    if (length(comp) == 0L) next
-    rng <- utils::strcapture(.pc_compacted_pattern, comp,
-                             data.frame(prefix = "", from = 0L, to = 0L))
+    if (length(comp) == 0L) {
+      next
+    }
+    rng <- utils::strcapture(
+      .pc_compacted_pattern,
+      comp,
+      data.frame(prefix = "", from = 0L, to = 0L)
+    )
     i <- which(dirname(files) == d)
-    pg <- utils::strcapture(.pc_page_pattern, basename(files[i]),
-                            data.frame(prefix = "", number = 0L))
-    out[i] <- vapply(seq_along(i), function(j) {
-      isTRUE(any(rng$prefix == pg$prefix[j] &
-                 pg$number[j] >= rng$from & pg$number[j] <= rng$to))
-    }, logical(1))
+    pg <- utils::strcapture(
+      .pc_page_pattern,
+      basename(files[i]),
+      data.frame(prefix = "", number = 0L)
+    )
+    out[i] <- vapply(
+      seq_along(i),
+      function(j) {
+        isTRUE(any(
+          rng$prefix == pg$prefix[j] &
+            pg$number[j] >= rng$from &
+            pg$number[j] <= rng$to
+        ))
+      },
+      logical(1)
+    )
   }
   out
 }
@@ -223,13 +275,16 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
 #' @keywords internal
 #' @noRd
 .pc_count <- function(con, files) {
-  x <- DBI::dbGetQuery(con, sprintf(
-    "SELECT filename, count(*) AS n
+  x <- DBI::dbGetQuery(
+    con,
+    sprintf(
+      "SELECT filename, count(*) AS n
        FROM read_parquet(%s, filename = true, hive_partitioning = false,
                          union_by_name = true)
       GROUP BY filename",
-    eco_sql_list(files)
-  ))
+      eco_sql_list(files)
+    )
+  )
   n <- as.numeric(x$n[match(basename(files), basename(x$filename))])
   n[is.na(n)] <- 0 # a page without records
   n
@@ -267,22 +322,37 @@ pro_compact_parquet <- function(parquet_dir, rows, verbose = TRUE) {
 .pc_write <- function(con, files, target, n_expected) {
   part <- paste0(target, ".part")
   unlink(part)
-  DBI::dbExecute(con, sprintf(
-    "COPY (
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "COPY (
        SELECT * EXCLUDE (filename, file_row_number)
          FROM read_parquet(%s, filename = true, file_row_number = true,
                            hive_partitioning = false, union_by_name = true)
         ORDER BY CAST(regexp_extract(filename, '_([0-9]+)\\.parquet$', 1) AS BIGINT),
                  file_row_number
      ) TO %s (FORMAT PARQUET, COMPRESSION SNAPPY, ROW_GROUP_SIZE 100000)",
-    eco_sql_list(files), eco_sql_str(part)
-  ))
-  n <- DBI::dbGetQuery(con, sprintf(
-    "SELECT count(*) AS n FROM read_parquet(%s)", eco_sql_str(part)
-  ))$n
+      eco_sql_list(files),
+      eco_sql_str(part)
+    )
+  )
+  n <- DBI::dbGetQuery(
+    con,
+    sprintf(
+      "SELECT count(*) AS n FROM read_parquet(%s)",
+      eco_sql_str(part)
+    )
+  )$n
   if (!isTRUE(n == n_expected)) {
     unlink(part)
-    stop(basename(target), " has ", n, " records instead of ", n_expected, call. = FALSE)
+    stop(
+      basename(target),
+      " has ",
+      n,
+      " records instead of ",
+      n_expected,
+      call. = FALSE
+    )
   }
   if (!file.rename(part, target)) {
     unlink(part)

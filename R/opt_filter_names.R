@@ -53,7 +53,9 @@ opt_filter_names <- function(update = FALSE, entity = "works") {
     error = function(e) NULL
   )
 
-  if (!is.character(msg) || length(msg) != 1L || !grepl(marker, msg, fixed = TRUE)) {
+  if (
+    !is.character(msg) || length(msg) != 1L || !grepl(marker, msg, fixed = TRUE)
+  ) {
     # No list (e.g. HTTP 404 for a retired entity): validation is skipped and
     # OpenAlex's own error reaches the user. Not cached, so a transient
     # failure does not switch validation off for the rest of the session.

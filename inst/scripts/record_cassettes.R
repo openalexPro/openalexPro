@@ -11,7 +11,9 @@
 # verify all tests pass in playback mode.
 
 api_key <- openalexEcosystemCore::eco_key("openalexPro")
-if (is.null(api_key) || !nzchar(api_key) || identical(api_key, "test-api-key")) {
+if (
+  is.null(api_key) || !nzchar(api_key) || identical(api_key, "test-api-key")
+) {
   stop(
     "No API key in the keyring.\n",
     "Run first: keyring::key_set(\"API_openalex\")"
@@ -90,11 +92,18 @@ for (f in new_cassettes) {
   writeLines(lines, f)
 }
 message("Sanitized ", length(new_cassettes), " cassette(s).")
-leaks <- new_cassettes[vapply(new_cassettes, function(f) {
-  any(grepl(api_key, readLines(f, warn = FALSE), fixed = TRUE))
-}, logical(1))]
+leaks <- new_cassettes[vapply(
+  new_cassettes,
+  function(f) {
+    any(grepl(api_key, readLines(f, warn = FALSE), fixed = TRUE))
+  },
+  logical(1)
+)]
 if (length(leaks) > 0L) {
-  stop("The API key is still present in: ", paste(basename(leaks), collapse = ", "))
+  stop(
+    "The API key is still present in: ",
+    paste(basename(leaks), collapse = ", ")
+  )
 }
 message("\nCassettes recorded:")
 message(paste(" -", basename(new_cassettes), collapse = "\n"))
@@ -103,7 +112,9 @@ message(paste(" -", basename(new_cassettes), collapse = "\n"))
 missing <- setdiff(basename(cassettes), basename(new_cassettes))
 if (length(missing) > 0L) {
   stop(
-    length(missing), " cassette(s) were not re-created (did the test run ",
-    "stop early?):\n  ", paste(missing, collapse = "\n  ")
+    length(missing),
+    " cassette(s) were not re-created (did the test run ",
+    "stop early?):\n  ",
+    paste(missing, collapse = "\n  ")
   )
 }

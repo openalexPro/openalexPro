@@ -1,0 +1,10 @@
+# jarl linter settings of the openalexPro ecosystem (jarl check .)
+[lint]
+
+# `<<-` in closures is allowed; `:::` and `->>` are not.
+[lint.undesirable_operator]
+operators = ["->>", ":::"]
+
+# Test idioms: expect_*(x <- f()), pkg:::internal(), counters, helpers.
+[lint.per-file-ignores]
+"tests/" = ["implicit_assignment", "internal_function", "undesirable_operator", "unused_function"]

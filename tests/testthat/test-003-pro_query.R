@@ -4,13 +4,19 @@ testthat::test_that("opt_filter_names returns value", {
   vcr::local_cassette("opt_filter_names")
   # update = TRUE: make the request (under this cassette) rather than read the
   # cache that helper_vcr.R filled
-  testthat::expect_snapshot_value(opt_filter_names(update = TRUE), style = "json2")
+  testthat::expect_snapshot_value(
+    opt_filter_names(update = TRUE),
+    style = "json2"
+  )
 })
 
 testthat::test_that("opt_select_fields returns value", {
   testthat::local_edition(3)
   vcr::local_cassette("opt_select_fields")
-  testthat::expect_snapshot_value(opt_select_fields(update = TRUE), style = "json2")
+  testthat::expect_snapshot_value(
+    opt_select_fields(update = TRUE),
+    style = "json2"
+  )
 })
 
 testthat::test_that("pro_query and legacy query return identical URLs (search + filters)", {
@@ -255,10 +261,12 @@ testthat::test_that("pro_query(oql) targets the API root with the query", {
 })
 
 testthat::test_that("pro_query(oqo) serialises a list to JSON", {
-  url <- pro_query(oqo = list(
-    get_rows = "works",
-    filter_rows = list(list(column_id = "publication_year", value = 2020))
-  ))
+  url <- pro_query(
+    oqo = list(
+      get_rows = "works",
+      filter_rows = list(list(column_id = "publication_year", value = 2020))
+    )
+  )
   testthat::expect_equal(
     httr2::url_parse(url)$query$oqo,
     '{"get_rows":"works","filter_rows":[{"column_id":"publication_year","value":2020}]}'
@@ -304,8 +312,11 @@ mock_field_lists <- function(calls = new.env()) {
       NULL
     )
     if (is.null(msg)) {
-      return(httr2::response(404, headers = list("content-type" = "application/json"),
-                             body = charToRaw('{"error":"Not found"}')))
+      return(httr2::response(
+        404,
+        headers = list("content-type" = "application/json"),
+        body = charToRaw('{"error":"Not found"}')
+      ))
     }
     httr2::response(
       400,
@@ -331,7 +342,10 @@ testthat::test_that("filter names and select fields are fetched per entity, pars
     c("id", "ror", "country_code", "created_date")
   )
   # the default is still works
-  testthat::expect_equal(opt_filter_names(), c("abstract.search", "publication_year", "type"))
+  testthat::expect_equal(
+    opt_filter_names(),
+    c("abstract.search", "publication_year", "type")
+  )
 })
 
 testthat::test_that("each entity's list is cached; update = TRUE refetches", {
@@ -362,8 +376,11 @@ testthat::test_that("pro_query validates against the queried entity's names", {
   local_empty_name_cache()
   httr2::local_mocked_responses(mock_field_lists())
   testthat::expect_no_error(
-    pro_query(entity = "institutions", country_code = "US",
-              select = c("id", "country_code"))
+    pro_query(
+      entity = "institutions",
+      country_code = "US",
+      select = c("id", "country_code")
+    )
   )
   testthat::expect_error(
     pro_query(entity = "institutions", country_cod = "US"),
@@ -379,7 +396,12 @@ testthat::test_that("arguments of the sending functions get a hint, not a filter
   # checked before any filter validation: no request needed
   httr2::local_mocked_responses(function(req) stop("no request expected"))
   testthat::expect_error(
-    pro_query(entity = "works", doi = "10.1234/x", via = "oqo", chunk_limit = 200),
+    pro_query(
+      entity = "works",
+      doi = "10.1234/x",
+      via = "oqo",
+      chunk_limit = 200
+    ),
     "`via` is an argument of pro_fetch\\(\\), pro_request\\(\\), pro_count\\(\\).*pro_fetch\\(urls, via = \\.\\.\\.\\)"
   )
   testthat::expect_error(
@@ -389,16 +411,27 @@ testthat::test_that("arguments of the sending functions get a hint, not a filter
   err <- testthat::expect_error(
     pro_query(doi = "10.1234/x", workers = 4, compact_parquet = 250000)
   )
-  testthat::expect_match(conditionMessage(err), "`workers` is an argument of pro_fetch(), pro_request(), pro_request_parquet().", fixed = TRUE)
-  testthat::expect_match(conditionMessage(err), "`compact_parquet` is an argument of pro_fetch(), pro_request_parquet().", fixed = TRUE)
+  testthat::expect_match(
+    conditionMessage(err),
+    "`workers` is an argument of pro_fetch(), pro_request(), pro_request_parquet().",
+    fixed = TRUE
+  )
+  testthat::expect_match(
+    conditionMessage(err),
+    "`compact_parquet` is an argument of pro_fetch(), pro_request_parquet().",
+    fixed = TRUE
+  )
   testthat::expect_match(conditionMessage(err), "pass them there", fixed = TRUE)
 })
 
 testthat::test_that("pro_query(oql / oqo) with several queries gives a named list of URLs", {
-  urls <- pro_query(oql = c(a = "works where year is (2020)", "works where year is (2021)"))
+  urls <- pro_query(
+    oql = c(a = "works where year is (2020)", "works where year is (2021)")
+  )
   testthat::expect_named(urls, c("a", "query_2"))
   testthat::expect_equal(
-    httr2::url_parse(urls$query_2)$query$oql, "works where year is (2021)"
+    httr2::url_parse(urls$query_2)$query$oql,
+    "works where year is (2021)"
   )
 
   oqo1 <- list(get_rows = "works")
@@ -409,6 +442,7 @@ testthat::test_that("pro_query(oql / oqo) with several queries gives a named lis
   # one OQO list stays a single URL
   testthat::expect_type(pro_query(oqo = oqo1), "character")
   testthat::expect_error(
-    pro_query(oql = c(a = "works", a = "authors")), "unique"
+    pro_query(oql = c(a = "works", a = "authors")),
+    "unique"
   )
 })

@@ -78,7 +78,9 @@ infer_json_schema <- function(
   schema_cache_dir = NULL
 ) {
   if (length(files) == 0) {
-    if (verbose) message("No files provided for schema inference.")
+    if (verbose) {
+      message("No files provided for schema inference.")
+    }
     return(NULL)
   }
 
@@ -92,8 +94,12 @@ infer_json_schema <- function(
       unified <- read.csv(unified_cache, stringsAsFactors = FALSE)
       if (verbose) {
         message(
-          "Loaded cached unified schema with ", nrow(unified), " columns",
-          " (delete ", unified_cache, " to re-infer)"
+          "Loaded cached unified schema with ",
+          nrow(unified),
+          " columns",
+          " (delete ",
+          unified_cache,
+          " to re-infer)"
         )
       }
       col_defs <- paste0("'", unified$col_name, "': '", unified$col_type, "'")
@@ -106,7 +112,9 @@ infer_json_schema <- function(
     files <- sample(files, sample_size)
   }
 
-  if (verbose) message("Inferring unified schema from ", length(files), " files...")
+  if (verbose) {
+    message("Inferring unified schema from ", length(files), " files...")
+  }
 
   # Level 2: per-file schema inference with per-file caching ----
   schemas <- vector("list", length(files))
@@ -120,13 +128,18 @@ infer_json_schema <- function(
 
   for (i in seq_along(files)) {
     f <- files[i]
-    if (verbose) cli::cli_progress_update(id = pb, .envir = environment())
+    if (verbose) {
+      cli::cli_progress_update(id = pb, .envir = environment())
+    }
 
     # Check per-file cache ----
     if (!is.null(schema_cache_dir)) {
       update_date <- sub("^updated_date=", "", basename(dirname(f)))
-      part_name   <- sub("\\.gz$", "", basename(f))
-      cache_file  <- file.path(schema_cache_dir, paste0(update_date, "_", part_name, ".csv"))
+      part_name <- sub("\\.gz$", "", basename(f))
+      cache_file <- file.path(
+        schema_cache_dir,
+        paste0(update_date, "_", part_name, ".csv")
+      )
       if (file.exists(cache_file)) {
         schemas[[i]] <- read.csv(cache_file, stringsAsFactors = FALSE)
         next
@@ -145,7 +158,9 @@ infer_json_schema <- function(
     schemas[i] <- list(tryCatch(
       DBI::dbGetQuery(con, schema_sql),
       error = function(e) {
-        if (verbose) message("Schema inference failed for ", basename(f), ": ", e$message)
+        if (verbose) {
+          message("Schema inference failed for ", basename(f), ": ", e$message)
+        }
         NULL
       }
     ))
@@ -156,13 +171,17 @@ infer_json_schema <- function(
     }
   }
 
-  if (verbose) cli::cli_progress_done(id = pb, .envir = environment())
+  if (verbose) {
+    cli::cli_progress_done(id = pb, .envir = environment())
+  }
 
   # Remove failed inferences ----
   schemas <- Filter(Negate(is.null), schemas)
 
   if (length(schemas) == 0) {
-    if (verbose) message("Could not infer schema from any file.")
+    if (verbose) {
+      message("Could not infer schema from any file.")
+    }
     return(NULL)
   }
 
@@ -210,8 +229,14 @@ infer_json_schema <- function(
 merge_schemas <- function(schemas) {
   # Numeric type widening order (higher index = wider) ----
   numeric_order <- c(
-    "TINYINT", "SMALLINT", "INTEGER", "INT", "BIGINT",
-    "HUGEINT", "FLOAT", "DOUBLE"
+    "TINYINT",
+    "SMALLINT",
+    "INTEGER",
+    "INT",
+    "BIGINT",
+    "HUGEINT",
+    "FLOAT",
+    "DOUBLE"
   )
 
   # Normalise column name differences between DuckDB versions ----
@@ -219,7 +244,7 @@ merge_schemas <- function(schemas) {
     nms <- names(df)
     data.frame(
       col_name = df[[if ("column_name" %in% nms) "column_name" else "name"]],
-      col_type  = df[[if ("column_type" %in% nms) "column_type" else "type"]],
+      col_type = df[[if ("column_type" %in% nms) "column_type" else "type"]],
       stringsAsFactors = FALSE
     )
   })
@@ -231,17 +256,25 @@ merge_schemas <- function(schemas) {
 
   widen_type <- function(types) {
     u <- unique(types)
-    if (length(u) == 1L) return(u)
+    if (length(u) == 1L) {
+      return(u)
+    }
 
     # Prefer STRUCT/LIST/MAP over simple types ----
     complex <- grep("^STRUCT|^LIST|^MAP", u, value = TRUE)
-    if (length(complex) == 1L) return(complex)
+    if (length(complex) == 1L) {
+      return(complex)
+    }
     if (length(complex) > 1L) {
       # Pick the STRUCT with the most fields ----
-      field_counts <- vapply(complex, function(t) {
-        inner <- sub("^STRUCT\\((.*)\\)$", "\\1", t)
-        nchar(inner) - nchar(gsub(",", "", inner)) + 1L
-      }, integer(1))
+      field_counts <- vapply(
+        complex,
+        function(t) {
+          inner <- sub("^STRUCT\\((.*)\\)$", "\\1", t)
+          nchar(inner) - nchar(gsub(",", "", inner)) + 1L
+        },
+        integer(1)
+      )
       return(complex[[which.max(field_counts)]])
     }
 
@@ -265,7 +298,7 @@ merge_schemas <- function(schemas) {
 
   data.frame(
     col_name = ordered_names,
-    col_type  = widened_types,
+    col_type = widened_types,
     stringsAsFactors = FALSE,
     row.names = NULL
   )
@@ -312,7 +345,12 @@ convert_json_to_parquet <- function(
 
   # Build read function ----
   read_fn <- if (!is.null(columns_clause)) {
-    sprintf("read_json('%s', columns = %s%s)", input_file, columns_clause, extra_options)
+    sprintf(
+      "read_json('%s', columns = %s%s)",
+      input_file,
+      columns_clause,
+      extra_options
+    )
   } else {
     sprintf("read_json_auto('%s'%s)", input_file, extra_options)
   }
