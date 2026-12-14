@@ -65,7 +65,7 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ### SQL helpers
 
-- `oa_works_abstract_sql()` — DuckDB SQL expression reconstructing plain-text abstract from `abstract_inverted_index` MAP column
+- `oa_works_abstract_sql()` — DuckDB SQL expression reconstructing plain-text abstract from `abstract_inverted_index` (MAP, STRUCT or JSON text; `json_each()`, so repeated keys are kept)
 - `oa_works_citation_sql()` — DuckDB SQL expression building `"Author (year)"` citation string
 - `oa_normalize_duckdb_type()` — canonicalises a DuckDB type string (uppercases keywords)
 
@@ -115,7 +115,7 @@ This was a silent-data-loss bug before 0.12.0: failures were `message()`d only w
 
 - **On-disk processing**: Each pipeline stage writes to disk before the next begins. This enables resume after crashes and avoids OOM for large datasets.
 - **One parquet file per JSON input file**: Enables parallelism, resume, and preserves hive partition structure.
-- **`ignore_errors = true` in schema inference**: DuckDB's `read_json` with `ignore_errors = true` infers `abstract_inverted_index` as `MAP(VARCHAR, BIGINT[])`, which correctly handles duplicate-cased keys (e.g. `"the"` / `"The"`) and is compatible with `oa_works_abstract_sql()`.
+- **`abstract_inverted_index` is read as JSON**: OpenAlex sometimes repeats a word as a key, and DuckDB >= 2.0 fails the whole file when such an object is read as a MAP or STRUCT. `.prr_infer_schema()` forces the column to `JSON` (for single records via a `columns` spec in `list_type`), and the COPY rebuilds it as `MAP(VARCHAR, BIGINT[])` with `.oa_aii_merge_sql()`, merging the positions of repeated keys.
 
 ## Test Infrastructure
 
