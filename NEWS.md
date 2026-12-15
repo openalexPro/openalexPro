@@ -1,4 +1,4 @@
-# openalexPro (development version)
+# openalexPro 0.21.0
 
 * Agent skill `openalex-pro` in `inst/skills` (STANDARD P11,
   openalexPro/openalexPro_Ecosystem#7); install it with
