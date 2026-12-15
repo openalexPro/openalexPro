@@ -52,6 +52,19 @@
   are no longer read. The filter-name / select-field cache is kept in a
   package-internal environment instead of `options(openalexPro = ...)`.
 
+* Works whose `abstract_inverted_index` repeats a word as a key (OpenAlex
+  writes e.g. `{"the": [0, 3], ..., "the": [4]}` for about 0.3% of works) no
+  longer fail. With DuckDB >= 2.0 a single such work failed the conversion of
+  its whole page in `pro_request_parquet()` / `pro_fetch()` ("Map keys must be
+  unique"), and `oa_works_abstract_sql()` failed the whole query; older DuckDB
+  silently dropped the positions of one of the repeated keys.
+  - `pro_request_parquet()` reads the index as JSON and stores it as
+    `MAP(VARCHAR, BIGINT[])` as before, with the positions of a repeated key
+    merged into one entry.
+  - `oa_works_abstract_sql()` reads the index with `json_each()` instead of
+    casting it to a `MAP`, so it keeps all positions for indexes stored as JSON
+    text too. An empty index (`{}`) now gives `NULL`, not `""`.
+
 # openalexPro 0.20.0
 
 ## Ecosystem standard

@@ -5,36 +5,46 @@
 #' Return the DuckDB SQL expression that reconstructs a plain-text abstract
 #' from the \code{abstract_inverted_index} column in OpenAlex works data.
 #'
-#' The expression walks the map, collects (position, word) pairs, sorts by
-#' position ascending, and joins words with single spaces.  Returns NULL when
-#' \code{abstract_inverted_index} is NULL.
+#' The expression reads the (word, positions) pairs with
+#' \code{json_each()}, sorts the words by position ascending, and joins them
+#' with single spaces.  Returns NULL when \code{abstract_inverted_index} is
+#' NULL or empty.
 #'
-#' \code{abstract_inverted_index} is normalised to \code{MAP(VARCHAR, BIGINT[])}
-#' via a double JSON cast (\code{::JSON::MAP(VARCHAR, BIGINT[])}) before
-#' \code{map_entries()} is called.  This makes the expression safe regardless
-#' of whether DuckDB inferred the column as \code{MAP}, \code{STRUCT}, or
-#' \code{VARCHAR} (raw JSON text): all three round-trip through the JSON
-#' representation identically.
+#' \code{abstract_inverted_index} is cast to \code{JSON} first, so the
+#' expression works whether DuckDB inferred the column as \code{MAP},
+#' \code{STRUCT}, or \code{VARCHAR} (raw JSON text).  \code{json_each()}
+#' keeps repeated keys: OpenAlex sometimes writes the same word twice
+#' (\code{{"the": [0, 3], ..., "the": [4]}}), and the positions of both are
+#' kept.  (A cast to \code{MAP} fails on such keys in DuckDB >= 2.0 and
+#' dropped one of them before.)
+#'
+#' The expression is a correlated subquery (already in parentheses); it works
+#' in a \code{SELECT}, in \code{COPY ... TO} and in views.
 #'
 #' @return A character scalar containing the SQL expression.
 #' @export
 oa_works_abstract_sql <- function() {
   paste0(
-    "CASE WHEN abstract_inverted_index IS NULL THEN NULL ",
-    "ELSE array_to_string( ",
-    "list_transform( ",
-    "list_sort( ",
-    "flatten( ",
-    "apply( ",
-    "map_entries(abstract_inverted_index::JSON::MAP(VARCHAR, BIGINT[])), ",
-    "lambda x: apply(x.value, lambda p: {pos: p, word: x.key}) ",
-    ") ",
-    ") ",
-    "), ",
-    "lambda e: e.word ",
-    "), ",
-    "' ' ",
-    ") END"
+    "(SELECT string_agg(word, ' ' ORDER BY pos) ",
+    "FROM (SELECT e.key AS word, unnest(e.value::BIGINT[]) AS pos ",
+    "FROM json_each(abstract_inverted_index::JSON) e))"
+  )
+}
+
+#' SQL expression: \code{abstract_inverted_index} as \code{MAP(VARCHAR,
+#' BIGINT[])}, with the positions of a repeated key merged
+#'
+#' OpenAlex sometimes repeats a word as a key
+#' (\code{{"the": [0, 3], ..., "the": [4]}}). \code{json_each()} keeps both,
+#' so their positions are merged (sorted) into one entry; the words are in the
+#' order of their first position. NULL for a NULL or empty index.
+#' @keywords internal
+#' @noRd
+.oa_aii_merge_sql <- function() {
+  paste0(
+    "(SELECT map_from_entries(list({key: k, value: p} ORDER BY p[1])) ",
+    "FROM (SELECT e.key AS k, list_sort(flatten(list(e.value::BIGINT[]))) AS p ",
+    "FROM json_each(abstract_inverted_index::JSON) e GROUP BY e.key))"
   )
 }
 

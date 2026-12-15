@@ -195,6 +195,11 @@ pro_request_parquet <- function(
   } else {
     character(0L)
   }
+  aii_sql <- if ("abstract_inverted_index" %in% present_cols) {
+    .oa_aii_merge_sql()
+  } else {
+    NULL
+  }
   abstract_sql <- if (enrich && "abstract_inverted_index" %in% present_cols) {
     oa_works_abstract_sql()
   } else {
@@ -239,6 +244,7 @@ pro_request_parquet <- function(
   .array_field <- disc$array_field
   .has_subdirs <- disc$has_subdirs
   .list_type <- list_type
+  .aii_sql <- aii_sql
   .abstract_sql <- abstract_sql
   .citation_sql <- citation_sql
   .add_columns <- add_columns
@@ -263,6 +269,7 @@ pro_request_parquet <- function(
           array_field = .array_field,
           has_subdirs = .has_subdirs,
           list_type = .list_type,
+          aii_sql = .aii_sql,
           abstract_sql = .abstract_sql,
           citation_sql = .citation_sql,
           add_columns = .add_columns,
@@ -299,6 +306,7 @@ pro_request_parquet <- function(
         array_field = .array_field,
         has_subdirs = .has_subdirs,
         list_type = .list_type,
+        aii_sql = .aii_sql,
         abstract_sql = .abstract_sql,
         citation_sql = .citation_sql,
         add_columns = .add_columns,
@@ -623,6 +631,24 @@ pro_request_parquet <- function(
       DBI::dbGetQuery(con, schema_sql),
       error = function(e) NULL
     )
+    # For single records, `list_type` is the `columns` spec of read_json(),
+    # so the inverted index can be read as JSON (see below).
+    aii_idx <- which(schema_df$column_name == "abstract_inverted_index")
+    if (length(aii_idx) == 1L) {
+      schema_df$column_type[aii_idx] <- "JSON"
+      attr(schema_df, "list_type") <- paste0(
+        "{",
+        paste0(
+          "'",
+          schema_df$column_name,
+          "': '",
+          gsub("'", "''", schema_df$column_type, fixed = TRUE),
+          "'",
+          collapse = ", "
+        ),
+        "}"
+      )
+    }
     return(schema_df)
   }
 
@@ -669,11 +695,12 @@ pro_request_parquet <- function(
     schema_df <- .prr_apply_baseline(schema_df, schema, verbose)
   }
 
-  # Force abstract_inverted_index to MAP - DuckDB sometimes infers STRUCT
-  # when the sample has no duplicate-cased keys, which breaks map_entries().
+  # Read abstract_inverted_index as JSON: OpenAlex sometimes repeats a word
+  # as a key, and reading such an object as a MAP (or STRUCT) fails for the
+  # whole file. The conversion merges the repeated keys into a MAP.
   aii_idx <- which(schema_df$column_name == "abstract_inverted_index")
   if (length(aii_idx) == 1L) {
-    schema_df$column_type[aii_idx] <- "MAP(VARCHAR, BIGINT[])"
+    schema_df$column_type[aii_idx] <- "JSON"
   }
 
   struct_fields <- paste(
@@ -978,6 +1005,7 @@ pro_request_parquet <- function(
   citation_sql,
   add_columns,
   verbose,
+  aii_sql = NULL,
   memory_limit = NULL,
   threads = NULL,
   resume = FALSE
@@ -1010,6 +1038,11 @@ pro_request_parquet <- function(
       sprintf("'%s' AS %s", as.character(add_columns), names(add_columns))
     )
   }
+  replace_select <- if (!is.null(aii_sql)) {
+    paste0(" REPLACE (", aii_sql, " AS abstract_inverted_index)")
+  } else {
+    ""
+  }
   extra_select <- if (length(extras) > 0L) {
     paste(",", paste(extras, collapse = ",\n          "))
   } else {
@@ -1036,25 +1069,32 @@ pro_request_parquet <- function(
     }
     sprintf(
       "COPY (
-        SELECT *%s
+        SELECT *%s%s
         FROM (
           SELECT r.*
           FROM (SELECT unnest(%s) AS r FROM %s)
         )
       ) TO '%s' (FORMAT PARQUET, COMPRESSION SNAPPY, ROW_GROUP_SIZE 100000)",
+      replace_select,
       extra_select,
       array_field,
       read_spec,
       part_fn
     )
   } else {
+    read_spec <- if (!is.null(list_type)) {
+      sprintf("read_json('%s', columns = %s)", fn, list_type)
+    } else {
+      sprintf("read_json_auto('%s')", fn)
+    }
     sprintf(
       "COPY (
-        SELECT *%s
-        FROM read_json_auto('%s')
+        SELECT *%s%s
+        FROM %s
       ) TO '%s' (FORMAT PARQUET, COMPRESSION SNAPPY, ROW_GROUP_SIZE 100000)",
+      replace_select,
       extra_select,
-      fn,
+      read_spec,
       part_fn
     )
   }

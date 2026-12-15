@@ -11,15 +11,20 @@ oa_works_abstract_sql()
 A character scalar containing the SQL expression.
 }
 \description{
-The expression walks the map, collects (position, word) pairs, sorts by
-position ascending, and joins words with single spaces.  Returns NULL when
-\code{abstract_inverted_index} is NULL.
+The expression reads the (word, positions) pairs with
+\code{json_each()}, sorts the words by position ascending, and joins them
+with single spaces.  Returns NULL when \code{abstract_inverted_index} is
+NULL or empty.
 }
 \details{
-\code{abstract_inverted_index} is normalised to \code{MAP(VARCHAR, BIGINT[])}
-via a double JSON cast (\code{::JSON::MAP(VARCHAR, BIGINT[])}) before
-\code{map_entries()} is called.  This makes the expression safe regardless
-of whether DuckDB inferred the column as \code{MAP}, \code{STRUCT}, or
-\code{VARCHAR} (raw JSON text): all three round-trip through the JSON
-representation identically.
+\code{abstract_inverted_index} is cast to \code{JSON} first, so the
+expression works whether DuckDB inferred the column as \code{MAP},
+\code{STRUCT}, or \code{VARCHAR} (raw JSON text).  \code{json_each()}
+keeps repeated keys: OpenAlex sometimes writes the same word twice
+(\code{{"the": [0, 3], ..., "the": [4]}}), and the positions of both are
+kept.  (A cast to \code{MAP} fails on such keys in DuckDB >= 2.0 and
+dropped one of them before.)
+
+The expression is a correlated subquery (already in parentheses); it works
+in a \code{SELECT}, in \code{COPY ... TO} and in views.
 }
