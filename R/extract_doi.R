@@ -69,7 +69,9 @@ extract_doi <- function(
   # Invalid sequences such as `%x` are kept, and rejected by `(?!%)` below.
   for (i in 1:3) {
     decoded <- curl::curl_unescape(x)
-    if (identical(decoded, x)) break
+    if (identical(decoded, x)) {
+      break
+    }
     x <- decoded
   }
 

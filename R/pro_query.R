@@ -138,7 +138,7 @@
   }
 
   # Warn about deprecated .search filter fields
-  search_filters <- grep("\\.search(\\.no_stem)?$", names(fl), value = TRUE)
+  search_filters <- grepv("\\.search(\\.no_stem)?$", names(fl))
   if (length(search_filters)) {
     cli::cli_warn(c(
       "!" = paste0(
@@ -182,7 +182,9 @@
 #' @noRd
 .check_request_args <- function(names) {
   funs <- list(
-    pro_fetch = pro_fetch, pro_request = pro_request, pro_count = pro_count,
+    pro_fetch = pro_fetch,
+    pro_request = pro_request,
+    pro_count = pro_count,
     pro_request_parquet = pro_request_parquet
   )
   owners <- lapply(names, function(n) {
@@ -192,16 +194,31 @@
   if (length(hit) == 0L) {
     return(invisible(TRUE))
   }
-  lines <- vapply(hit, function(i) {
-    paste0("`", names[i], "` is an argument of ",
-           paste0(owners[[i]], "()", collapse = ", "), ".")
-  }, character(1))
+  lines <- vapply(
+    hit,
+    function(i) {
+      paste0(
+        "`",
+        names[i],
+        "` is an argument of ",
+        paste0(owners[[i]], "()", collapse = ", "),
+        "."
+      )
+    },
+    character(1)
+  )
   first <- hit[1L]
   stop(
-    "Not a filter of pro_query(): ", paste(lines, collapse = " "), "\n",
-    "Build the query first, then pass ", if (length(hit) == 1L) "it" else "them",
-    " there, e.g. `urls <- pro_query(...)`; `", owners[[first]][1L], "(urls, ",
-    names[first], " = ...)`.",
+    "Not a filter of pro_query(): ",
+    paste(lines, collapse = " "),
+    "\n",
+    "Build the query first, then pass ",
+    if (length(hit) == 1L) "it" else "them",
+    " there, e.g. `urls <- pro_query(...)`; `",
+    owners[[first]][1L],
+    "(urls, ",
+    names[first],
+    " = ...)`.",
     call. = FALSE
   )
 }
@@ -219,7 +236,9 @@
   }
   if (any(classic)) {
     stop(
-      "`", paste(names(classic)[classic], collapse = "`, `"), "` cannot be ",
+      "`",
+      paste(names(classic)[classic], collapse = "`, `"),
+      "` cannot be ",
       "combined with `oql` / `oqo`: express it inside the query.",
       call. = FALSE
     )
@@ -229,7 +248,9 @@
     (is.list(oqo) && !"get_rows" %in% names(oqo)) ||
     (is.character(oqo) && length(oqo) > 1L)
   one <- function(oql, oqo) {
-    if (!is.null(oql) && !(is.character(oql) && length(oql) == 1L && nzchar(oql))) {
+    if (
+      !is.null(oql) && !(is.character(oql) && length(oql) == 1L && nzchar(oql))
+    ) {
       stop("`oql` must be a non-empty string.", call. = FALSE)
     }
     if (is.list(oqo)) {
@@ -252,17 +273,24 @@
     return(one(oql, oqo))
   }
 
-  x <- as.list(if (!is.null(oql)) oql else oqo)
+  x <- as.list(oql %||% oqo)
   if (length(x) == 0L) {
     stop("`oql` / `oqo` must not be empty.", call. = FALSE)
   }
   nms <- names(x)
-  if (is.null(nms)) nms <- rep("", length(x))
+  if (is.null(nms)) {
+    nms <- rep("", length(x))
+  }
   nms[!nzchar(nms)] <- paste0("query_", seq_along(x))[!nzchar(nms)]
   if (anyDuplicated(nms) || any(grepl("[/\\\\]", nms))) {
-    stop("Query names must be unique and contain no path separators.", call. = FALSE)
+    stop(
+      "Query names must be unique and contain no path separators.",
+      call. = FALSE
+    )
   }
-  urls <- lapply(x, function(q) if (!is.null(oql)) one(q, NULL) else one(NULL, q))
+  urls <- lapply(x, function(q) {
+    if (!is.null(oql)) one(q, NULL) else one(NULL, q)
+  })
   names(urls) <- nms
   urls
 }
@@ -437,13 +465,20 @@ pro_query <- function(
   .check_request_args(...names())
   if (!is.null(oql) || !is.null(oqo)) {
     return(.oa_oql_url(
-      oql = oql, oqo = oqo, select = select, options = options,
+      oql = oql,
+      oqo = oqo,
+      select = select,
+      options = options,
       endpoint = endpoint,
       classic = c(
-        entity = !missing(entity), id = !is.null(id), doi = !is.null(doi),
-        search = !is.null(search), search.exact = !is.null(search.exact),
+        entity = !missing(entity),
+        id = !is.null(id),
+        doi = !is.null(doi),
+        search = !is.null(search),
+        search.exact = !is.null(search.exact),
         search.semantic = !is.null(search.semantic),
-        group_by = !is.null(group_by), filters = ...length() > 0
+        group_by = !is.null(group_by),
+        filters = ...length() > 0
       )
     ))
   }

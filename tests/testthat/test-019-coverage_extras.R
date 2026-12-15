@@ -23,16 +23,20 @@ test_that("pro_validate_credentials with show_credentials prints the key", {
 # --- sample_parquet_n ------------------------------------------------------
 
 test_that("sample_parquet_n validates its inputs", {
-  expect_error(sample_parquet_n(path = NA_character_, n = 5),
-               "non-missing character scalar")
-  expect_error(sample_parquet_n(path = "x", n = NA),
-               "non-missing numeric")
-  expect_error(sample_parquet_n(path = "x", n = 0),
-               "positive integer")
-  expect_error(sample_parquet_n(path = "x", n = 5, seed = NA),
-               "non-missing numeric")
-  expect_error(sample_parquet_n(path = "x", n = 5, select = character()),
-               "non-empty character vector")
+  expect_error(
+    sample_parquet_n(path = NA_character_, n = 5),
+    "non-missing character scalar"
+  )
+  expect_error(sample_parquet_n(path = "x", n = NA), "non-missing numeric")
+  expect_error(sample_parquet_n(path = "x", n = 0), "positive integer")
+  expect_error(
+    sample_parquet_n(path = "x", n = 5, seed = NA),
+    "non-missing numeric"
+  )
+  expect_error(
+    sample_parquet_n(path = "x", n = 5, select = character()),
+    "non-empty character vector"
+  )
 })
 
 test_that("sample_parquet_n samples from a temporary parquet file", {
@@ -56,7 +60,7 @@ test_that("sample_parquet_n reuses a supplied DBI connection", {
   on.exit(unlink(pq), add = TRUE)
   arrow::write_parquet(data.frame(id = 1:20), pq)
 
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
 
   res <- sample_parquet_n(path = pq, n = 5L, con = con)

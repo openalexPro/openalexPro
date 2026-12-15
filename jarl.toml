@@ -1,0 +1,19 @@
+# jarl linter settings of the openalexPro ecosystem (jarl check .)
+[lint]
+# jarl's coalesce fix ignores operator precedence (x %||% a + b) and
+# rewrites a `%||%` definition into a self-call; fix those by hand.
+unfixable = ["coalesce"]
+
+# `<<-` in closures is allowed; `:::` and `->>` are not.
+[lint.undesirable_operator]
+operators = ["->>", ":::"]
+
+# on.exit(x <- old) and bquote(x <- .(v)) are not implicit assignments.
+[lint.implicit_assignment]
+extend-skipped-functions = ["on.exit", "bquote"]
+
+# Tests and dev scripts (tools/): expect_*(x <- f()), pkg:::internal(),
+# counters, helpers.
+[lint.per-file-ignores]
+"tests/" = ["implicit_assignment", "internal_function", "undesirable_operator", "unused_function"]
+"tools/" = ["implicit_assignment", "internal_function", "undesirable_operator", "unused_function"]

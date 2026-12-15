@@ -94,10 +94,10 @@ invisible(vcr::vcr_configure(
 ))
 
 # Ensure a dummy API key is set so validation passes during VCR-recorded tests.
-# Note: pro_api_key() reads Sys.getenv("openalexPro.api_key"); use that exact
-# name here so CI (which has no real key) still sends a key header.
-if (is.null(pro_api_key())) {
-  Sys.setenv(openalexPro.api_key = "test-api-key")
+# Without a key in the keyring (CI), use keyring's env backend with a dummy key
+# so requests still send a key header.
+if (is.null(openalexEcosystemCore::eco_key("openalexPro"))) {
+  Sys.setenv(R_KEYRING_BACKEND = "env", API_openalex = "test-api-key")
 }
 
 # pro_query() validates filter names and select fields against lists that
@@ -112,7 +112,6 @@ vcr::use_cassette("opt_select_fields", opt_select_fields(update = TRUE))
 
 # try(
 #   {
-#     Sys.setenv(openalexPro.api_key = keyring::key_get("API_openalex"))
 #     Sys.setenv(openalexPro.email = "Rainer@krugs.de")
 #   }
 # )

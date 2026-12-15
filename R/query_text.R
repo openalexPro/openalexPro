@@ -24,8 +24,15 @@
 #' @param query_url The query URL (key-free), shown in the HTML.
 #' @keywords internal
 #' @noRd
-.pr_write_query_text <- function(output, oqo, oql_fallback, root, api_key,
-                                 records, query_url) {
+.pr_write_query_text <- function(
+  output,
+  oqo,
+  oql_fallback,
+  root,
+  api_key,
+  records,
+  query_url
+) {
   if (is.null(oqo)) {
     return(invisible(NULL))
   }
@@ -76,7 +83,10 @@
         httr2::req_method("POST") |>
         httr2::req_body_json(body, auto_unbox = TRUE) |>
         .oa_auth(api_key) |>
-        httr2::req_user_agent(paste0("openalexPro/", utils::packageVersion("openalexPro")))
+        httr2::req_user_agent(paste0(
+          "openalexPro/",
+          utils::packageVersion("openalexPro")
+        ))
       httr2::resp_body_json(api_call(req, get_html_response = NULL))
     },
     error = function(e) NULL
@@ -98,9 +108,13 @@
       for (k in names(x)) {
         x[[k]] <- if (k %in% c("filter_rows", "filters", "group_by")) {
           items <- lapply(x[[k]], canon)
-          items[order(vapply(items, function(i) {
-            as.character(jsonlite::toJSON(i, auto_unbox = TRUE))
-          }, ""))]
+          items[order(vapply(
+            items,
+            function(i) {
+              as.character(jsonlite::toJSON(i, auto_unbox = TRUE))
+            },
+            ""
+          ))]
         } else {
           canon(x[[k]])
         }
@@ -141,9 +155,13 @@
   c(
     "# OpenAlex query (OQL)",
     paste0(
-      "# Records: ", info$records %||% "-",
-      " | Downloaded: ", info$date, " (UTC)",
-      " | openalexPro ", info$version
+      "# Records: ",
+      info$records %||% "-",
+      " | Downloaded: ",
+      info$date,
+      " (UTC)",
+      " | openalexPro ",
+      info$version
     ),
     paste0("# ", .oql_exact_note(info$exact)),
     "",
@@ -159,18 +177,48 @@
 #' @keywords internal
 #' @noRd
 .oql_highlight <- function(oql) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    x <- gsub(">", "&gt;", x, fixed = TRUE)
-    gsub('"', "&quot;", x, fixed = TRUE)
-  }
+  esc <- eco_html_escape
   keywords <- c(
-    "get", "where", "and", "or", "not", "is", "has", "within", "sample",
-    "seed", "group", "by", "then", "those", "summarize", "using", "with",
-    "published", "from", "through", "since", "before", "after", "in",
-    "of", "each", "count", "bins", "at", "stemmed", "similar", "to",
-    "compare", "versus", "vs", "split", "into", "unknown", "null", "true",
+    "get",
+    "where",
+    "and",
+    "or",
+    "not",
+    "is",
+    "has",
+    "within",
+    "sample",
+    "seed",
+    "group",
+    "by",
+    "then",
+    "those",
+    "summarize",
+    "using",
+    "with",
+    "published",
+    "from",
+    "through",
+    "since",
+    "before",
+    "after",
+    "in",
+    "of",
+    "each",
+    "count",
+    "bins",
+    "at",
+    "stemmed",
+    "similar",
+    "to",
+    "compare",
+    "versus",
+    "vs",
+    "split",
+    "into",
+    "unknown",
+    "null",
+    "true",
     "false"
   )
   pattern <- paste0(
@@ -178,7 +226,9 @@
     "|\"[^\"]*\"", # "string"
     "|\\b(?:AND|OR|NOT)\\b", # boolean operators in search groups
     "|\\b\\d+(?:\\.\\d+)?\\b", # numbers
-    "|\\b(?:", paste(keywords, collapse = "|"), ")\\b"
+    "|\\b(?:",
+    paste(keywords, collapse = "|"),
+    ")\\b"
   )
   m <- gregexpr(pattern, oql, perl = TRUE)[[1]]
   if (m[1] == -1) {
@@ -189,31 +239,44 @@
   out <- character(0)
   pos <- 1L
   for (i in seq_along(starts)) {
-    if (starts[i] > pos) out <- c(out, esc(substr(oql, pos, starts[i] - 1L)))
+    if (starts[i] > pos) {
+      out <- c(out, esc(substr(oql, pos, starts[i] - 1L)))
+    }
     tok <- substr(oql, starts[i], ends[i])
-    out <- c(out, if (startsWith(tok, "[")) {
-      label <- sub("^\\[([^\\]]+)\\].*$", "\\1", tok, perl = TRUE)
-      target <- sub("^.*\\]\\(([^)]+)\\)$", "\\1", tok)
-      if (grepl("^[A-Za-z]\\d+$", target)) {
-        sprintf(
-          '<a class="label" href="https://openalex.org/%s" title="%s">%s</a>',
-          esc(target), esc(target), esc(label)
-        )
+    out <- c(
+      out,
+      if (startsWith(tok, "[")) {
+        label <- sub("^\\[([^\\]]+)\\].*$", "\\1", tok, perl = TRUE)
+        target <- sub("^.*\\]\\(([^)]+)\\)$", "\\1", tok)
+        if (grepl("^[A-Za-z]\\d+$", target)) {
+          sprintf(
+            '<a class="label" href="https://openalex.org/%s" title="%s">%s</a>',
+            esc(target),
+            esc(target),
+            esc(label)
+          )
+        } else {
+          sprintf(
+            '<span class="label" title="%s">%s</span>',
+            esc(target),
+            esc(label)
+          )
+        }
+      } else if (startsWith(tok, "\"")) {
+        sprintf('<span class="str">%s</span>', esc(tok))
+      } else if (tok %in% c("AND", "OR", "NOT")) {
+        sprintf('<span class="bool">%s</span>', tok)
+      } else if (grepl("^\\d", tok)) {
+        sprintf('<span class="num">%s</span>', tok)
       } else {
-        sprintf('<span class="label" title="%s">%s</span>', esc(target), esc(label))
+        sprintf('<span class="kw">%s</span>', tok)
       }
-    } else if (startsWith(tok, "\"")) {
-      sprintf('<span class="str">%s</span>', esc(tok))
-    } else if (tok %in% c("AND", "OR", "NOT")) {
-      sprintf('<span class="bool">%s</span>', tok)
-    } else if (grepl("^\\d", tok)) {
-      sprintf('<span class="num">%s</span>', tok)
-    } else {
-      sprintf('<span class="kw">%s</span>', tok)
-    })
+    )
     pos <- ends[i] + 1L
   }
-  if (pos <= nchar(oql)) out <- c(out, esc(substr(oql, pos, nchar(oql))))
+  if (pos <= nchar(oql)) {
+    out <- c(out, esc(substr(oql, pos, nchar(oql))))
+  }
   paste(out, collapse = "")
 }
 
@@ -256,13 +319,20 @@
 #' @keywords internal
 #' @noRd
 .oql_html <- function(oql, info, oqo, query_url) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    gsub(">", "&gt;", x, fixed = TRUE)
+  esc <- eco_html_escape
+  state <- if (isTRUE(info$exact)) {
+    "exact"
+  } else if (isFALSE(info$exact)) {
+    "inexact"
+  } else {
+    "unchecked"
   }
-  state <- if (isTRUE(info$exact)) "exact" else if (isFALSE(info$exact)) "inexact" else "unchecked"
-  oqo_json <- as.character(jsonlite::toJSON(oqo, auto_unbox = TRUE, pretty = TRUE, digits = NA))
+  oqo_json <- as.character(jsonlite::toJSON(
+    oqo,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    digits = NA
+  ))
   c(
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
@@ -274,9 +344,15 @@
     "<h1>OpenAlex query</h1>",
     sprintf(
       '<p class="meta">%s records &middot; downloaded %s (UTC) &middot; openalexPro %s</p>',
-      esc(format(info$records %||% "-", big.mark = ",")), esc(info$date), esc(info$version)
+      esc(format(info$records %||% "-", big.mark = ",")),
+      esc(info$date),
+      esc(info$version)
     ),
-    sprintf('<p class="note %s">%s</p>', state, esc(.oql_exact_note(info$exact))),
+    sprintf(
+      '<p class="note %s">%s</p>',
+      state,
+      esc(.oql_exact_note(info$exact))
+    ),
     paste0("<pre>", .oql_highlight(oql), "</pre>"),
     "<details><summary>Exact query (OQO)</summary>",
     paste0("<pre>", esc(oqo_json), "</pre></details>"),
@@ -314,8 +390,14 @@
         date = format(Sys.time(), "%Y-%m-%d", tz = "UTC"),
         version = as.character(utils::packageVersion("openalexPro"))
       )
-      writeLines(.oql_summary_text(rows, info), file.path(output, "_queries_oql.txt"))
-      writeLines(.oql_summary_html(rows, info), file.path(output, "_queries_oql.html"))
+      writeLines(
+        .oql_summary_text(rows, info),
+        file.path(output, "_queries_oql.txt")
+      )
+      writeLines(
+        .oql_summary_html(rows, info),
+        file.path(output, "_queries_oql.html")
+      )
     },
     error = function(e) invisible(NULL)
   )
@@ -364,13 +446,19 @@
   if (is.null(n)) {
     return("- records")
   }
-  paste(format(n, big.mark = ","), if (identical(as.numeric(n), 1)) "record" else "records")
+  paste(
+    format(n, big.mark = ","),
+    if (identical(as.numeric(n), 1)) "record" else "records"
+  )
 }
 
 .oql_status_label <- function(status) {
   c(
-    exact = "Exact", inexact = "Not exact", unchecked = "Not checked",
-    none = "No OQL (single record)", missing = "Not downloaded"
+    exact = "Exact",
+    inexact = "Not exact",
+    unchecked = "Not checked",
+    none = "No OQL (single record)",
+    missing = "Not downloaded"
   )[[status]]
 }
 
@@ -382,7 +470,11 @@
     credits = num("credits"),
     cost = num("cost"),
     exact = sum(vapply(rows, function(r) r$status == "exact", TRUE)),
-    with_oql = sum(vapply(rows, function(r) r$status %in% c("exact", "inexact", "unchecked"), TRUE))
+    with_oql = sum(vapply(
+      rows,
+      function(r) r$status %in% c("exact", "inexact", "unchecked"),
+      TRUE
+    ))
   )
 }
 
@@ -391,10 +483,24 @@
   head <- c(
     "# OpenAlex queries (OQL)",
     paste0(
-      "# ", t$n, " queries | ", format(t$records, big.mark = ","), " records",
-      " | exact: ", t$exact, " of ", t$with_oql,
-      " | ", t$credits, " credits ($", formatC(t$cost, format = "f", digits = 4), ")",
-      " | downloaded ", info$date, " (UTC) | openalexPro ", info$version
+      "# ",
+      t$n,
+      " queries | ",
+      format(t$records, big.mark = ","),
+      " records",
+      " | exact: ",
+      t$exact,
+      " of ",
+      t$with_oql,
+      " | ",
+      t$credits,
+      " credits ($",
+      formatC(t$cost, format = "f", digits = 4),
+      ")",
+      " | downloaded ",
+      info$date,
+      " (UTC) | openalexPro ",
+      info$version
     ),
     paste(
       "# Exact = the OQL translates back to exactly the query that ran;",
@@ -405,7 +511,11 @@
     c(
       "",
       paste0(
-        "## ", r$name, " | ", .oql_n_records(r$records), " | ",
+        "## ",
+        r$name,
+        " | ",
+        .oql_n_records(r$records),
+        " | ",
         .oql_status_label(r$status)
       ),
       r$oql
@@ -415,25 +525,32 @@
 }
 
 .oql_summary_html <- function(rows, info) {
-  esc <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    gsub(">", "&gt;", x, fixed = TRUE)
-  }
+  esc <- eco_html_escape
   t <- .oql_summary_totals(rows)
   ids <- paste0("q", seq_along(rows))
   badge <- function(status) {
-    sprintf('<span class="badge %s">%s</span>', status, esc(.oql_status_label(status)))
+    sprintf(
+      '<span class="badge %s">%s</span>',
+      status,
+      esc(.oql_status_label(status))
+    )
   }
   table <- c(
     '<table class="summary"><thead><tr><th>Query</th><th>Records</th><th>OQL</th></tr></thead><tbody>',
-    vapply(seq_along(rows), function(i) {
-      r <- rows[[i]]
-      sprintf(
-        '<tr><td><a href="#%s">%s</a></td><td class="n">%s</td><td>%s</td></tr>',
-        ids[i], esc(r$name), esc(format(r$records %||% "-", big.mark = ",")), badge(r$status)
-      )
-    }, ""),
+    vapply(
+      seq_along(rows),
+      function(i) {
+        r <- rows[[i]]
+        sprintf(
+          '<tr><td><a href="#%s">%s</a></td><td class="n">%s</td><td>%s</td></tr>',
+          ids[i],
+          esc(r$name),
+          esc(format(r$records %||% "-", big.mark = ",")),
+          badge(r$status)
+        )
+      },
+      ""
+    ),
     "</tbody></table>"
   )
   sections <- unlist(lapply(seq_along(rows), function(i) {
@@ -451,18 +568,28 @@
     '<html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     "<title>OpenAlex queries (OQL)</title>",
-    "<style>", .oql_css(), "</style></head><body>",
+    "<style>",
+    .oql_css(),
+    "</style></head><body>",
     "<h1>OpenAlex queries</h1>",
     sprintf(
       '<p class="meta">%d queries &middot; %s records &middot; %d credits ($%s) &middot; downloaded %s (UTC) &middot; openalexPro %s</p>',
-      t$n, esc(format(t$records, big.mark = ",")), as.integer(t$credits),
-      formatC(t$cost, format = "f", digits = 4), esc(info$date), esc(info$version)
+      t$n,
+      esc(format(t$records, big.mark = ",")),
+      as.integer(t$credits),
+      formatC(t$cost, format = "f", digits = 4),
+      esc(info$date),
+      esc(info$version)
     ),
     sprintf(
       '<p class="note %s">%s</p>',
       if (t$exact == t$with_oql) "exact" else "inexact",
       esc(paste0(
-        "Exact for ", t$exact, " of ", t$with_oql, " queries: the OQL translates ",
+        "Exact for ",
+        t$exact,
+        " of ",
+        t$with_oql,
+        " queries: the OQL translates ",
         "back to exactly the query that ran. Otherwise the OQO in that ",
         "query's _query.json is the exact query."
       ))

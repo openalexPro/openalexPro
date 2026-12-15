@@ -4,21 +4,21 @@
 \alias{oapro_example_corpus}
 \title{Write a small example corpus (openalexPro ecosystem standard, P7)}
 \usage{
-oapro_example_corpus(out = tempfile())
+oapro_example_corpus(output = tempfile())
 }
 \arguments{
-\item{out}{Project folder to write into.}
+\item{output}{Project folder to write into.}
 }
 \value{
-The path of the corpus folder (`out/parquet`).
+The path of the corpus folder (`output/parquet`).
 }
 \description{
 Converts two OpenAlex works shipped with the package
 (`inst/extdata/example/json/`, downloaded with [pro_request()]; see
 `data-raw/example_corpus.R`) with [pro_request_parquet()], offline: the
-corpus in `out/parquet/` (partition `query=example/`, with its
+corpus in `output/parquet/` (partition `query=example/`, with its
 `_query.json` and `_query.html`, and `_dataset.json`) and the link table in
-`out/links/`, as [pro_fetch()] writes them.
+`output/links/`, as [pro_fetch()] writes them.
 }
 \details{
 Used by the package's tests and by the ecosystem's compliance checks.

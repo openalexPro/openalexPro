@@ -39,15 +39,21 @@ This vignette provides a comprehensive guide to using `pro_request()` and relate
 
 OpenAlex offers limited API access without credentials. Free API keys with substantially higher rate limits can be obtained from the [OpenAlex website](https://openalex.org). Premium API access with even higher limits can also be purchased.
 
-`openalexPro` uses environment variables for credentials (recommended):
+`openalexPro` reads the API key from the keyring (package `keyring`):
 
 ```{r}
-# Set credentials (typically in your .Renviron file)
-Sys.setenv(openalexPro.api_key = "your-api-key-here")
+# Store the key once in the keyring (asks for the key, saved encrypted)
+keyring::key_set("API_openalex")
 
 # Validate your credentials
 pro_validate_credentials()
 ```
+
+The setting `api_key` holds the name of the keyring entry, not the key. To use
+another entry, e.g. a personal key:
+`openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
+Without a system keyring (CI, servers), set `R_KEYRING_BACKEND=env` and the key
+in the environment variable `API_openalex`.
 
 You can also pass credentials directly to functions:
 

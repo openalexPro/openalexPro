@@ -8,6 +8,7 @@ out <- file.path("inst", "extdata", "example", "json")
 unlink(out, recursive = TRUE)
 pro_request(
   list(example = pro_query(id = c("W2755950973", "W2741809807"))),
-  output = out, progress = FALSE
+  output = out,
+  progress = FALSE
 )
 list.files(out, recursive = TRUE, all.files = TRUE)

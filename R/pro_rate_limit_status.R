@@ -4,7 +4,7 @@
 #' and remaining budget as a parsed list.
 #'
 #' @param api_key API key (character string) or `NULL`. Defaults to
-#'   \code{pro_api_key()}. If `NULL` or `""`, this function
+#'   `openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`, this function
 #'   returns \code{FALSE} with an informational message.
 #' @param verbose Logical. If \code{TRUE} (default), prints rate limit info via \code{message()}.
 #' @return Invisibly, the parsed JSON list with all rate limit fields; \code{FALSE}
@@ -13,7 +13,7 @@
 #' @importFrom httr2 request req_url_query req_user_agent resp_status resp_body_json
 #' @export
 pro_rate_limit_status <- function(
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   verbose = TRUE
 ) {
   if (
@@ -21,9 +21,10 @@ pro_rate_limit_status <- function(
       (is.character(api_key) && length(api_key) == 1 && !nzchar(api_key))
   ) {
     message(
-      "No API key found. Set it with:\n",
-      "  Sys.setenv(openalexPro.api_key = 'your-key')\n",
-      "or add 'openalexPro.api_key=your-key' to your .Renviron file."
+      "No API key found. Store it in the keyring with:\n",
+      "  keyring::key_set(\"API_openalex\")\n",
+      "or name another keyring entry with:\n",
+      "  openalexEcosystemCore::eco_set(\"openalexPro\", api_key = \"<entry>\")"
     )
     return(invisible(FALSE))
   } else if (!is.character(api_key) || length(api_key) != 1) {
