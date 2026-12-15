@@ -18,7 +18,8 @@ test_that("pro_request single identifier", {
     entity = "works",
     id = "W2162348455"
   ) |>
-    pro_request(via = "url", 
+    pro_request(
+      via = "url",
       pages = 1,
       output = output_json,
       verbose = FALSE,
@@ -92,8 +93,13 @@ test_that("resume skips a completed single query without any request", {
   writeLines("{}", file.path(out, "results_page_1.json"))
   # An unroutable URL: reaching the network would error.
   expect_equal(
-    pro_request(via = "url", "http://invalid.invalid/works", output = out, resume = TRUE,
-                progress = FALSE),
+    pro_request(
+      via = "url",
+      "http://invalid.invalid/works",
+      output = out,
+      resume = TRUE,
+      progress = FALSE
+    ),
     normalizePath(out)
   )
   expect_true(file.exists(file.path(out, "results_page_1.json")))
@@ -103,8 +109,11 @@ capture_urls <- function(calls) {
   function(req) {
     calls$urls <- c(calls$urls, req$url)
     httr2::response(
-      200, headers = list("content-type" = "application/json"),
-      body = charToRaw('{"meta":{"count":1,"per_page":50,"next_cursor":null},"results":[{"id":"W1"}]}')
+      200,
+      headers = list("content-type" = "application/json"),
+      body = charToRaw(
+        '{"meta":{"count":1,"per_page":50,"next_cursor":null},"results":[{"id":"W1"}]}'
+      )
     )
   }
 }
@@ -113,9 +122,11 @@ test_that("per_page in the query is kept; page and cursor are replaced with a wa
   calls <- new.env()
   httr2::local_mocked_responses(capture_urls(calls))
   expect_warning(
-    pro_request(via = "url", 
+    pro_request(
+      via = "url",
       "https://api.openalex.org/works?filter=type:article&per_page=50&page=2&cursor=abc",
-      output = file.path(withr::local_tempdir(), "json"), progress = FALSE
+      output = file.path(withr::local_tempdir(), "json"),
+      progress = FALSE
     ),
     "`page`, `cursor` in the query is replaced"
   )
@@ -128,9 +139,11 @@ test_that("per_page in the query is kept; page and cursor are replaced with a wa
 test_that("default paging is unchanged: per_page 200 with a cursor, no warning", {
   calls <- new.env()
   httr2::local_mocked_responses(capture_urls(calls))
-  expect_no_warning(pro_request(via = "url", 
+  expect_no_warning(pro_request(
+    via = "url",
     "https://api.openalex.org/works?filter=type:article",
-    output = file.path(withr::local_tempdir(), "json"), progress = FALSE
+    output = file.path(withr::local_tempdir(), "json"),
+    progress = FALSE
   ))
   q <- httr2::url_parse(calls$urls[[1]])$query
   expect_equal(q$per_page, "200")
@@ -140,9 +153,11 @@ test_that("default paging is unchanged: per_page 200 with a cursor, no warning",
 test_that("semantic search is fetched without cursor paging", {
   calls <- new.env()
   httr2::local_mocked_responses(capture_urls(calls))
-  pro_request(via = "url", 
+  pro_request(
+    via = "url",
     pro_query(entity = "works", search.semantic = "coral reef bleaching"),
-    output = file.path(withr::local_tempdir(), "json"), progress = FALSE
+    output = file.path(withr::local_tempdir(), "json"),
+    progress = FALSE
   )
   q <- httr2::url_parse(calls$urls[[1]])$query
   expect_null(q$cursor)
@@ -161,10 +176,13 @@ mock_sample <- function(calls, n) {
     k <- max(0L, min(pp, n - (pg - 1L) * pp))
     ids <- sprintf('{"id":"W%d"}', (pg - 1L) * pp + seq_len(k))
     httr2::response(
-      200, headers = list("content-type" = "application/json"),
+      200,
+      headers = list("content-type" = "application/json"),
       body = charToRaw(sprintf(
         '{"meta":{"count":%d,"per_page":%d,"next_cursor":null},"results":[%s]}',
-        n, pp, paste(ids, collapse = ",")
+        n,
+        pp,
+        paste(ids, collapse = ",")
       ))
     )
   }
@@ -175,9 +193,11 @@ test_that("a sample larger than one page is paged by page number with a seed", {
   httr2::local_mocked_responses(mock_sample(calls, 450L))
   out <- file.path(withr::local_tempdir(), "json")
   expect_message(
-    pro_request(via = "url", 
+    pro_request(
+      via = "url",
       "https://api.openalex.org/works?filter=type:article&sample=450",
-      output = out, progress = FALSE
+      output = out,
+      progress = FALSE
     ),
     "using seed = [0-9]+"
   )
@@ -195,17 +215,25 @@ test_that("a sample larger than one page is paged by page number with a seed", {
 test_that("a given seed is kept, and a one-page sample needs none", {
   calls <- new.env()
   httr2::local_mocked_responses(mock_sample(calls, 450L))
-  expect_no_message(pro_request(via = "url", 
+  expect_no_message(pro_request(
+    via = "url",
     "https://api.openalex.org/works?filter=type:article&sample=450&seed=7",
-    output = file.path(withr::local_tempdir(), "json"), progress = FALSE
+    output = file.path(withr::local_tempdir(), "json"),
+    progress = FALSE
   ))
-  expect_true(all(vapply(calls$urls, function(u) httr2::url_parse(u)$query$seed == "7", logical(1))))
+  expect_true(all(vapply(
+    calls$urls,
+    function(u) httr2::url_parse(u)$query$seed == "7",
+    logical(1)
+  )))
 
   calls$urls <- NULL
   httr2::local_mocked_responses(mock_sample(calls, 100L))
-  expect_no_message(pro_request(via = "url", 
+  expect_no_message(pro_request(
+    via = "url",
     "https://api.openalex.org/works?filter=type:article&sample=100",
-    output = file.path(withr::local_tempdir(), "json"), progress = FALSE
+    output = file.path(withr::local_tempdir(), "json"),
+    progress = FALSE
   ))
   expect_length(calls$urls, 1L)
   expect_null(httr2::url_parse(calls$urls[[1]])$query$seed)
@@ -241,16 +269,21 @@ test_that("each query gets a _query.json with the echoed query and its cost", {
   httr2::local_mocked_responses(mock_two_pages())
   out <- file.path(withr::local_tempdir(), "json")
   expect_message(
-    res <- pro_request(via = "url", 
+    res <- pro_request(
+      via = "url",
       "https://api.openalex.org/works?filter=type:article",
-      output = out, progress = TRUE
+      output = out,
+      progress = TRUE
     ),
     "2 requests, 2 credits \\(\\$0.0002\\)"
   )
   # the return value is still just the path
   expect_null(attributes(res))
   rec <- jsonlite::read_json(file.path(out, "_query.json"))
-  expect_equal(rec$query_url, "https://api.openalex.org/works?filter=type:article")
+  expect_equal(
+    rec$query_url,
+    "https://api.openalex.org/works?filter=type:article"
+  )
   expect_equal(rec$via, "url")
   expect_equal(rec$oql, "get works where type is (article)")
   expect_equal(rec$oqo$get_rows, "works")
@@ -258,15 +291,19 @@ test_that("each query gets a _query.json with the echoed query and its cost", {
   expect_equal(rec$requests, 2L)
   expect_equal(rec$credits, 2L)
   expect_equal(rec$cost_usd, 0.0002)
-  expect_true(all(c("started", "finished", "openalexPro") %in% names(rec)))
+  expect_true(all(c("started", "finished", "writer") %in% names(rec)))
+  expect_match(rec$writer, "^openalexPro ")
 })
 
 test_that("_query.json is not converted, but carried into the parquet partition", {
   httr2::local_mocked_responses(mock_two_pages())
   tmp <- withr::local_tempdir()
-  pro_fetch(via = "url", 
+  pro_fetch(
+    via = "url",
     list(articles = "https://api.openalex.org/works?filter=type:article"),
-    project_folder = tmp, progress = FALSE, enrich = FALSE
+    project_folder = tmp,
+    progress = FALSE,
+    enrich = FALSE
   )
   # json folder deleted (delete_input = TRUE), record survives in the partition
   expect_false(dir.exists(file.path(tmp, "json")))

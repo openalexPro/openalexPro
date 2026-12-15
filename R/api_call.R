@@ -23,11 +23,13 @@
 #' @return An \code{httr2} response object (on success, or per get_html_response rules), or aborts.
 #'
 #' @section Debug option:
-#' When \code{options(openalexPro.ratelimit_check = TRUE)}, \code{api_call()}
+#' When the setting \code{ratelimit_check} is \code{TRUE}
+#' (\code{openalexEcosystemCore::eco_set("openalexPro", ratelimit_check = TRUE)}),
+#' \code{api_call()}
 #' calls \code{pro_rate_limit_status(verbose = TRUE)} before every request,
-#' printing the current API budget and usage as a message. The option is
-#' temporarily set to \code{FALSE} during the nested rate-limit call to prevent
-#' infinite recursion.
+#' printing the current API budget and usage as a message. A package-internal
+#' flag skips the check during the nested rate-limit call to prevent infinite
+#' recursion.
 #'
 #' @importFrom httr2 req_retry req_error req_perform resp_status resp_header req_options
 #' @importFrom rlang caller_env abort
@@ -39,12 +41,15 @@ api_call <- function(
   error_log = NULL,
   get_html_response
 ) {
-  # Rate-limit debug check: print status before each call when option is set.
-  # Temporarily disabled during the nested pro_rate_limit_status() call to
-  # prevent infinite recursion (pro_rate_limit_status -> api_call -> ...).
-  if (isTRUE(getOption("openalexPro.ratelimit_check"))) {
-    options(openalexPro.ratelimit_check = FALSE)
-    on.exit(options(openalexPro.ratelimit_check = TRUE), add = TRUE)
+  # Rate-limit debug check: print status before each call when the setting is
+  # on. Skipped during the nested pro_rate_limit_status() call to prevent
+  # infinite recursion (pro_rate_limit_status -> api_call -> ...).
+  if (
+    !.pro_state$in_ratelimit_check &&
+      isTRUE(openalexEcosystemCore::eco_get("openalexPro", "ratelimit_check"))
+  ) {
+    .pro_state$in_ratelimit_check <- TRUE
+    on.exit(.pro_state$in_ratelimit_check <- FALSE, add = TRUE)
     pro_rate_limit_status(verbose = TRUE)
   }
 
@@ -172,7 +177,9 @@ api_call <- function(
   body <- tryCatch(httr2::resp_body_json(resp), error = function(e) NULL)
   msg <- if (is.list(body)) body$message %||% body$error else NULL
   # OQL / OQO errors come as {"validation": {"errors": [{type, message}]}}
-  errors <- if (is.list(body) && is.list(body$validation)) body$validation$errors
+  errors <- if (is.list(body) && is.list(body$validation)) {
+    body$validation$errors
+  }
   if (length(errors) > 0L) {
     msg <- vapply(
       errors,
@@ -187,11 +194,16 @@ api_call <- function(
     reset <- suppressWarnings(
       as.numeric(httr2::resp_header(resp, "x-ratelimit-reset", NA))
     )
-    msg <- c(msg, paste0(
-      "Not enough OpenAlex credits left today",
-      if (!is.na(reset)) sprintf("; it resets in %.1f h (midnight UTC)", reset / 3600),
-      "."
-    ))
+    msg <- c(
+      msg,
+      paste0(
+        "Not enough OpenAlex credits left today",
+        if (!is.na(reset)) {
+          sprintf("; it resets in %.1f h (midnight UTC)", reset / 3600)
+        },
+        "."
+      )
+    )
   }
   msg
 }

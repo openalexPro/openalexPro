@@ -64,7 +64,7 @@ dir.create(dirname(fn), recursive = TRUE, showWarnings = FALSE)
 fetchR <- openalexR::oa_fetch(
   entity = "works",
   output = "tibble",
-  title_and_abstract.search = params$search_term,
+  title_and_abstract.search = params$search_term
 ) |>
   dplyr::arrange(id)
 

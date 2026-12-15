@@ -66,20 +66,20 @@
 #' @export
 pro_fetch <- function(
   query_url,
-  pages          = 10000,
+  pages = 10000,
   project_folder = NULL,
-  overwrite      = FALSE,
-  api_key        = pro_api_key(),
-  delete_input   = TRUE,
-  workers        = 1,
+  overwrite = FALSE,
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
+  delete_input = TRUE,
+  workers = 1,
   download_workers = workers,
-  verbose        = FALSE,
-  progress       = TRUE,
-  enrich         = TRUE,
+  verbose = FALSE,
+  progress = TRUE,
+  enrich = TRUE,
   count_only,
-  error_log      = NULL,
-  resume         = FALSE,
-  via            = c("oqo", "url"),
+  error_log = NULL,
+  resume = FALSE,
+  via = c("oqo", "url"),
   inconsistency_on_resume = c("error", "warning", "ignore", "oldest", "newest"),
   compact_parquet = NULL,
   hive_names = NULL
@@ -88,11 +88,14 @@ pro_fetch <- function(
   inconsistency_on_resume <- match.arg(inconsistency_on_resume)
   if (
     is.null(api_key) ||
-    (is.character(api_key) && length(api_key) == 1 && !nzchar(api_key))
+      (is.character(api_key) && length(api_key) == 1 && !nzchar(api_key))
   ) {
     api_key <- NULL
   } else if (!is.character(api_key) || length(api_key) != 1) {
-    stop("`api_key` must be NULL or a length-1 character string.", call. = FALSE)
+    stop(
+      "`api_key` must be NULL or a length-1 character string.",
+      call. = FALSE
+    )
   }
 
   if (!missing(count_only)) {
@@ -107,14 +110,17 @@ pro_fetch <- function(
   }
   dir.create(project_folder, recursive = TRUE, showWarnings = FALSE)
 
-  subdirs  <- c("json", "parquet", "links")
+  subdirs <- c("json", "parquet", "links")
   existing <- subdirs[dir.exists(file.path(project_folder, subdirs))]
   parquet_dir <- file.path(project_folder, "parquet")
 
   # Resume: a parquet folder without its sentinel is a finished run (the json
   # may already be gone through `delete_input`), so there is nothing to do.
-  if (isTRUE(resume) && dir.exists(parquet_dir) &&
-      !any(file.exists(.pro_progress_files(parquet_dir)))) {
+  if (
+    isTRUE(resume) &&
+      dir.exists(parquet_dir) &&
+      !any(file.exists(.pro_progress_files(parquet_dir)))
+  ) {
     return(invisible(normalizePath(parquet_dir)))
   }
 
@@ -122,7 +128,8 @@ pro_fetch <- function(
     if (!overwrite) {
       stop(
         "The following subdirectories already exist in '",
-        project_folder, "': ",
+        project_folder,
+        "': ",
         paste(existing, collapse = ", "),
         ".\nEither specify `overwrite = TRUE` or delete them.",
         call. = FALSE
@@ -134,29 +141,29 @@ pro_fetch <- function(
   }
 
   pro_request(
-    query_url  = query_url,
-    pages      = pages,
-    output     = file.path(project_folder, "json"),
-    overwrite  = FALSE,
-    api_key    = api_key,
-    workers    = download_workers,
-    verbose    = verbose,
-    progress   = progress,
+    query_url = query_url,
+    pages = pages,
+    output = file.path(project_folder, "json"),
+    overwrite = FALSE,
+    api_key = api_key,
+    workers = download_workers,
+    verbose = verbose,
+    progress = progress,
     count_only = FALSE,
-    error_log  = error_log,
-    resume     = resume,
-    via        = via,
+    error_log = error_log,
+    resume = resume,
+    via = via,
     inconsistency_on_resume = inconsistency_on_resume
   ) |>
     pro_request_parquet(
-      output       = parquet_dir,
-      overwrite    = FALSE,
-      verbose      = verbose,
-      progress     = progress,
+      output = parquet_dir,
+      overwrite = FALSE,
+      verbose = verbose,
+      progress = progress,
       delete_input = delete_input,
-      workers      = workers,
-      enrich       = enrich,
-      resume       = resume,
+      workers = workers,
+      enrich = enrich,
+      resume = resume,
       compact_parquet = compact_parquet,
       hive_names = hive_names
     )

@@ -4,25 +4,42 @@
 
 test_that("oa_detect_entity() identifies works", {
   expect_equal(
-    oa_detect_entity(c("id", "title", "abstract_inverted_index", "authorships")),
+    oa_detect_entity(c(
+      "id",
+      "title",
+      "abstract_inverted_index",
+      "authorships"
+    )),
     "works"
   )
 })
 
 test_that("oa_detect_entity() identifies authors", {
-  expect_equal(oa_detect_entity(c("id", "display_name", "orcid", "works_count")), "authors")
+  expect_equal(
+    oa_detect_entity(c("id", "display_name", "orcid", "works_count")),
+    "authors"
+  )
 })
 
 test_that("oa_detect_entity() identifies sources", {
-  expect_equal(oa_detect_entity(c("id", "display_name", "issn_l", "is_in_doaj")), "sources")
+  expect_equal(
+    oa_detect_entity(c("id", "display_name", "issn_l", "is_in_doaj")),
+    "sources"
+  )
 })
 
 test_that("oa_detect_entity() identifies institutions", {
-  expect_equal(oa_detect_entity(c("id", "display_name", "ror", "country_code")), "institutions")
+  expect_equal(
+    oa_detect_entity(c("id", "display_name", "ror", "country_code")),
+    "institutions"
+  )
 })
 
 test_that("oa_detect_entity() identifies concepts", {
-  expect_equal(oa_detect_entity(c("id", "display_name", "wikidata", "level")), "concepts")
+  expect_equal(
+    oa_detect_entity(c("id", "display_name", "wikidata", "level")),
+    "concepts"
+  )
 })
 
 test_that("oa_detect_entity() returns NULL for unknown columns", {
@@ -58,10 +75,27 @@ test_that("oa_load_baseline_schema() returns NULL for unknown entity", {
 
 test_that("oa_load_baseline_schema() loads all 21 bundled entities without error", {
   entities <- c(
-    "authors", "awards", "concepts", "continents", "countries", "domains",
-    "fields", "funders", "institution-types", "institutions", "keywords",
-    "languages", "licenses", "publishers", "sdgs", "source-types", "sources",
-    "subfields", "topics", "work-types", "works"
+    "authors",
+    "awards",
+    "concepts",
+    "continents",
+    "countries",
+    "domains",
+    "fields",
+    "funders",
+    "institution-types",
+    "institutions",
+    "keywords",
+    "languages",
+    "licenses",
+    "publishers",
+    "sdgs",
+    "source-types",
+    "sources",
+    "subfields",
+    "topics",
+    "work-types",
+    "works"
   )
   for (e in entities) {
     df <- oa_load_baseline_schema(e)
@@ -106,8 +140,8 @@ test_that("oa_schema(update = TRUE) reads schema from parquet files and caches",
   skip_if_not_installed("duckdb")
 
   # Build a minimal fake parquet corpus: parquet_dir/myentity/part_000.parquet
-  pq_root  <- tempfile("oa_schema_pq_root")
-  pq_dir   <- file.path(pq_root, "myentity")
+  pq_root <- tempfile("oa_schema_pq_root")
+  pq_dir <- file.path(pq_root, "myentity")
   dir.create(pq_dir, recursive = TRUE)
   on.exit(unlink(pq_root, recursive = TRUE), add = TRUE)
 
@@ -124,11 +158,11 @@ test_that("oa_schema(update = TRUE) reads schema from parquet files and caches",
     c(R_USER_CACHE_DIR = tmp_cache),
     {
       result <- oa_schema(
-        update      = TRUE,
+        update = TRUE,
         parquet_dir = pq_root,
-        entities    = "myentity",
-        overwrite   = TRUE,
-        verbose     = FALSE
+        entities = "myentity",
+        overwrite = TRUE,
+        verbose = FALSE
       )
       expect_type(result, "character")
       cached_csv <- file.path(result, "myentity.csv")
@@ -145,7 +179,7 @@ test_that("oa_schema(update = TRUE) skips existing when overwrite = FALSE", {
   skip_if_not_installed("duckdb")
 
   pq_root <- tempfile("oa_schema_skip_pq")
-  pq_dir  <- file.path(pq_root, "skipentity")
+  pq_dir <- file.path(pq_root, "skipentity")
   dir.create(pq_dir, recursive = TRUE)
   on.exit(unlink(pq_root, recursive = TRUE), add = TRUE)
   arrow::write_parquet(
@@ -160,11 +194,21 @@ test_that("oa_schema(update = TRUE) skips existing when overwrite = FALSE", {
   withr::with_envvar(
     c(R_USER_CACHE_DIR = tmp_cache),
     {
-      oa_schema(update = TRUE, parquet_dir = pq_root, entities = "skipentity",
-                overwrite = TRUE, verbose = FALSE)
+      oa_schema(
+        update = TRUE,
+        parquet_dir = pq_root,
+        entities = "skipentity",
+        overwrite = TRUE,
+        verbose = FALSE
+      )
       withCallingHandlers(
-        oa_schema(update = TRUE, parquet_dir = pq_root, entities = "skipentity",
-                  overwrite = FALSE, verbose = TRUE),
+        oa_schema(
+          update = TRUE,
+          parquet_dir = pq_root,
+          entities = "skipentity",
+          overwrite = FALSE,
+          verbose = TRUE
+        ),
         message = function(m) {
           msgs <<- c(msgs, conditionMessage(m))
           invokeRestart("muffleMessage")
@@ -182,8 +226,14 @@ test_that("pro_request_parquet applies baseline types for JSON columns", {
 
   # Build a minimal synthetic API page that has null issn -> DuckDB infers JSON
   tmp_json <- tempfile(fileext = ".json")
-  tmp_out  <- tempfile("pq_out")
-  on.exit({ unlink(tmp_json); unlink(tmp_out, recursive = TRUE) }, add = TRUE)
+  tmp_out <- tempfile("pq_out")
+  on.exit(
+    {
+      unlink(tmp_json)
+      unlink(tmp_out, recursive = TRUE)
+    },
+    add = TRUE
+  )
 
   # Keypaper-like page: source.issn is null for both records
   json_body <- paste0(
@@ -200,20 +250,24 @@ test_that("pro_request_parquet applies baseline types for JSON columns", {
   on.exit(unlink(results_json), add = TRUE)
 
   pro_request_parquet(
-    input_json  = dirname(results_json),
-    output      = tmp_out,
-    schema      = "auto",
-    enrich      = FALSE,
-    verbose     = FALSE,
-    progress    = FALSE
+    input_json = dirname(results_json),
+    output = tmp_out,
+    schema = "auto",
+    enrich = FALSE,
+    verbose = FALSE,
+    progress = FALSE
   )
 
-  pq_files <- list.files(tmp_out, pattern = "\\.parquet$", recursive = TRUE,
-                          full.names = TRUE)
+  pq_files <- list.files(
+    tmp_out,
+    pattern = "\\.parquet$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
   expect_gte(length(pq_files), 1L)
 
   # Inspect the schema of the written parquet
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   sch <- DBI::dbGetQuery(
     con,

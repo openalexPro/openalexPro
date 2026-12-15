@@ -138,10 +138,13 @@
 #'   its IDs with [pro_fetch()] and adding them as members, instead of an
 #'   import (see **Fetch first**). A list with `name` is always filled this
 #'   way.
-#' @param api_key A personal OpenAlex API key for the collection
-#'   calls. Required.
+#' @param api_key A personal OpenAlex API key for the collection calls.
+#'   Default: the key in the keyring entry named by the setting
+#'   `collection_api_key` (default `"API_openalex_collection"`).
+#'   Required.
 #' @param api_key_fetch The OpenAlex API key for the queries that fill the
-#'   collection. Defaults to `api_key`.
+#'   collection. Default: the key in the keyring entry named by the setting
+#'   `api_key` (default `"API_openalex"`).
 #' @param verbose Print the collection ID(s).
 #' @param progress Show the steps and import progress.
 #' @param ... Passed to [pro_fetch()] when records are downloaded, and when
@@ -153,7 +156,9 @@
 #'
 #' @examples
 #' \dontrun{
-#' key <- keyring::key_get("API_openalex_personal") # a personal key
+#' # Keys from the keyring entries API_openalex_collection (collection calls)
+#' # and API_openalex (queries); see the settings collection_api_key and api_key
+#' key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key")
 #' q <- pro_query(search = "coral bleaching", publication_year = 2024)
 #' f <- pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
 #'                     api_key = key)
@@ -177,7 +182,7 @@
 #' # and their IDs added as members
 #' pro_collection(pro_query(doi = dois, chunk_limit = 200), name = "my dois",
 #'                project_folder = "proj", api_key = key,
-#'                api_key_fetch = pro_api_key(), workers = 8)
+#'                api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"), workers = 8)
 #'
 #' # A single query, fetched first instead of imported
 #' pro_collection(q, name = "coral 2024 fetched", project_folder = "proj",
@@ -195,27 +200,34 @@ pro_collection <- function(
   refresh = FALSE,
   access = NULL,
   fetch_first = FALSE,
-  api_key,
-  api_key_fetch = api_key,
+  api_key = openalexEcosystemCore::eco_key("openalexPro", "collection_api_key"),
+  api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"),
   verbose = FALSE,
   progress = TRUE,
   ...
 ) {
-  if (missing(project_folder) || !is.character(project_folder) ||
-      length(project_folder) != 1L) {
+  if (
+    missing(project_folder) ||
+      !is.character(project_folder) ||
+      length(project_folder) != 1L
+  ) {
     stop("`project_folder` is required.", call. = FALSE)
   }
-  if (missing(api_key) || !is.character(api_key) ||
-      length(api_key) != 1L || !nzchar(api_key)) {
-    stop("`api_key` is required: a personal OpenAlex API key.", call. = FALSE)
-  }
+  openalexEcosystemCore::eco_check_key(
+    api_key,
+    "openalexPro",
+    "collection_api_key"
+  )
   keys <- list(collection = api_key, fetch = api_key_fetch)
   if (!is.null(access)) {
     access <- match.arg(access, c("private", "shared_by_link", "public"))
   }
   if (is.character(query_url)) {
     if (length(query_url) != 1L) {
-      stop("`query_url` must be one URL or a named list of queries.", call. = FALSE)
+      stop(
+        "`query_url` must be one URL or a named list of queries.",
+        call. = FALSE
+      )
     }
     if (is.null(name)) {
       stop("`name` is required for a single query.", call. = FALSE)
@@ -226,30 +238,68 @@ pro_collection <- function(
   } else if (!is.character(name) || length(name) != 1L) {
     stop("`name` must be a single name.", call. = FALSE)
   }
-  nms <- if (is.null(name)) names(queries) else name
+  nms <- name %||% names(queries)
   bad <- nms[nchar(nms) > 100L]
   if (length(bad)) {
-    stop("Collection names can have at most 100 characters: ", bad[[1]], call. = FALSE)
+    stop(
+      "Collection names can have at most 100 characters: ",
+      bad[[1]],
+      call. = FALSE
+    )
   }
   dir.create(project_folder, recursive = TRUE, showWarnings = FALSE)
   if (!is.character(query_url) && !is.null(name)) {
     # all queries into one collection: fetched, their IDs added as members
-    return(invisible(.col_members(unlist(.col_leaves(query_url)), name, project_folder,
-                                  select, refresh, access, keys, verbose, progress, ...)))
+    return(invisible(.col_members(
+      unlist(.col_leaves(query_url)),
+      name,
+      project_folder,
+      select,
+      refresh,
+      access,
+      keys,
+      verbose,
+      progress,
+      ...
+    )))
   }
 
-  out <- vapply(seq_along(queries), function(i) {
-    if (progress && length(queries) > 1L) {
-      cli::cli_alert_info(sprintf("Collection %d of %d", i, length(queries)))
-    }
-    if (isTRUE(fetch_first)) {
-      .col_members(unlist(queries[i]), names(queries)[[i]], project_folder, select,
-                   refresh, access, keys, verbose, progress, ...)
-    } else {
-      .col_one(queries[[i]], names(queries)[[i]], project_folder, select,
-               refresh, access, keys, verbose, progress, ...)
-    }
-  }, character(1))
+  out <- vapply(
+    seq_along(queries),
+    function(i) {
+      if (progress && length(queries) > 1L) {
+        cli::cli_alert_info(sprintf("Collection %d of %d", i, length(queries)))
+      }
+      if (isTRUE(fetch_first)) {
+        .col_members(
+          unlist(queries[i]),
+          names(queries)[[i]],
+          project_folder,
+          select,
+          refresh,
+          access,
+          keys,
+          verbose,
+          progress,
+          ...
+        )
+      } else {
+        .col_one(
+          queries[[i]],
+          names(queries)[[i]],
+          project_folder,
+          select,
+          refresh,
+          access,
+          keys,
+          verbose,
+          progress,
+          ...
+        )
+      }
+    },
+    character(1)
+  )
   names(out) <- names(queries)
   invisible(if (is.character(query_url)) unname(out) else out)
 }
@@ -265,20 +315,35 @@ pro_collection <- function(
     return(stats::setNames(list(x), prefix))
   }
   nms <- names(x)
-  if (!is.list(x) || is.null(nms) || any(!nzchar(nms))) {
-    stop("Every query in the list needs a name: it names the collection.",
-         call. = FALSE)
+  if (!is.list(x) || is.null(nms) || !all(nzchar(nms))) {
+    stop(
+      "Every query in the list needs a name: it names the collection.",
+      call. = FALSE
+    )
   }
-  do.call(c, lapply(seq_along(x), function(i) {
-    .col_leaves(x[[i]], paste(c(prefix, nms[[i]]), collapse = "_"))
-  }))
+  do.call(
+    c,
+    lapply(seq_along(x), function(i) {
+      .col_leaves(x[[i]], paste(c(prefix, nms[[i]]), collapse = "_"))
+    })
+  )
 }
 
 #' One query -> one collection folder, filled by an import
 #' @keywords internal
 #' @noRd
-.col_one <- function(url, name, project_folder, select, refresh, access, keys,
-                     verbose, progress, ...) {
+.col_one <- function(
+  url,
+  name,
+  project_folder,
+  select,
+  refresh,
+  access,
+  keys,
+  verbose,
+  progress,
+  ...
+) {
   api_key <- keys$collection
   started <- Sys.time()
   folder <- .col_folder(project_folder, name)
@@ -298,10 +363,17 @@ pro_collection <- function(
   prev_credits <- 0
   changed <- FALSE
   switched <- FALSE
-  parts <- if (identical(rec$via, "members")) .col_read_parts(file.path(folder, "_parts.parquet"))
+  parts <- if (identical(rec$via, "members")) {
+    .col_read_parts(file.path(folder, "_parts.parquet"))
+  }
   if (!is.null(rec)) {
-    if (!is.null(parts) && nrow(parts) == 1L && identical(parts$query_url, url) &&
-        !is.null(col <- .col_get(root, rec$collection_id, api_key))) {
+    # jarl-ignore implicit_assignment: each branch of this chain fetches `col` in its condition; fetching it before would cost API calls for branches not taken
+    if (
+      !is.null(parts) &&
+        nrow(parts) == 1L &&
+        identical(parts$query_url, url) &&
+        !is.null(col <- .col_get(root, rec$collection_id, api_key))
+    ) {
       # Same query, fetched first before (`fetch_first` switched off): its
       # members are already the query's results, so no import is needed
       step("same query, now imported: keeping collection")
@@ -317,8 +389,19 @@ pro_collection <- function(
         imports <- list()
         prev_credits <- 0
       }
-    } else if (isTRUE(refresh) &&
-               !is.null(col <- .col_keep(root, rec$collection_id, entity, folder, api_key, step))) {
+    } else if (
+      isTRUE(refresh) &&
+        !is.null(
+          col <- .col_keep(
+            root,
+            rec$collection_id,
+            entity,
+            folder,
+            api_key,
+            step
+          )
+        )
+    ) {
       changed <- TRUE
     } else {
       .col_replace(root, rec$collection_id, folder, api_key, step)
@@ -328,7 +411,12 @@ pro_collection <- function(
   created <- is.null(col)
   credits0 <- .col_credits_keys(root, keys)
   query <- function() {
-    list(query_url = .pr_strip_key(url), via = "collection", oql = oq$oql, oqo = oq$oqo)
+    list(
+      query_url = .pr_strip_key(url),
+      via = "collection",
+      oql = oq$oql,
+      oqo = oq$oqo
+    )
   }
   if (created && is.null(rec) && isTRUE(refresh)) {
     # No local record: take over a collection of that name (same ID)
@@ -344,11 +432,19 @@ pro_collection <- function(
   }
   if (created || changed || is.null(rec)) {
     # Written now so an interrupted run knows the collection
-    .col_write_record(rec_file, c(query(), list(credits_import = NA)), col,
-                      list(imports = imports), select = NULL, started = started)
+    .col_write_record(
+      rec_file,
+      c(query(), list(credits_import = NA)),
+      col,
+      list(imports = imports),
+      select = NULL,
+      started = started
+    )
   }
   id <- .col_id(col$id)
-  if (verbose) cli::cli_alert_info(paste0("[", name, "] collection ", id))
+  if (verbose) {
+    cli::cli_alert_info(paste0("[", name, "] collection ", id))
+  }
   col <- .col_set_access(root, id, col, access, api_key, step)
 
   # A previous import may still run, or never have started (interruption)
@@ -356,45 +452,102 @@ pro_collection <- function(
   waited <- !is.null(state$running)
   if (waited) {
     step("waiting for the running import")
-    imports <- .col_add_import(imports, .col_wait(root, id, state$running, api_key, progress))
+    imports <- .col_add_import(
+      imports,
+      .col_wait(root, id, state$running, api_key, progress)
+    )
   }
   # refresh: the members are made to match the query (an import only adds)
   synced <- NULL
   if (isTRUE(refresh) && !created) {
-    synced <- .col_fetch_and_sync(root, id, url, folder, keys, verbose,
-                                  progress, step, ...)
+    synced <- .col_fetch_and_sync(
+      root,
+      id,
+      url,
+      folder,
+      keys,
+      verbose,
+      progress,
+      step,
+      ...
+    )
   }
-  imported <- is.null(synced) && !switched && (created || (!waited && !state$done))
+  imported <- is.null(synced) &&
+    !switched &&
+    (created || (!waited && !state$done))
   if (imported) {
     step("importing query")
-    imp <- .col_json(.col_req(root, "POST", c("collections", id, "imports"), api_key,
-      body = list(oql = oq$oql), ok = 202L))
-    imports <- .col_add_import(imports, .col_wait(root, id, imp$id, api_key, progress))
+    imp <- .col_json(.col_req(
+      root,
+      "POST",
+      c("collections", id, "imports"),
+      api_key,
+      body = list(oql = oq$oql),
+      ok = 202L
+    ))
+    imports <- .col_add_import(
+      imports,
+      .col_wait(root, id, imp$id, api_key, progress)
+    )
   }
   fresh <- imported || waited || !is.null(synced)
   col <- .col_get(root, id, api_key) %||% col
-  credits <- sum(prev_credits, .col_credits_keys(root, keys) - credits0, na.rm = TRUE)
+  credits <- sum(
+    prev_credits,
+    .col_credits_keys(root, keys) - credits0,
+    na.rm = TRUE
+  )
   if (fresh) {
-    .pr_write_query_text(folder, oq$oqo, oq$oql, root, keys$fetch,
-                         records = col$member_count, query_url = .pr_strip_key(url))
+    .pr_write_query_text(
+      folder,
+      oq$oqo,
+      oq$oql,
+      root,
+      keys$fetch,
+      records = col$member_count,
+      query_url = .pr_strip_key(url)
+    )
   }
 
   # 3. Downloads, in line with `select`
   fetch_records <- function(sel, dir) {
     # a collection filter returns only core works unless corpus = "all"
-    pro_fetch(pro_query(entity, collection = id, select = sel,
-                        options = if (entity == "works") list(corpus = "all")),
-              project_folder = dir, overwrite = TRUE, api_key = api_key,
-              verbose = verbose, progress = progress, ...)
+    pro_fetch(
+      pro_query(
+        entity,
+        collection = id,
+        select = sel,
+        options = if (entity == "works") list(corpus = "all")
+      ),
+      project_folder = dir,
+      overwrite = TRUE,
+      api_key = api_key,
+      verbose = verbose,
+      progress = progress,
+      ...
+    )
   }
-  .col_sync_downloads(folder, root, id, select,
-                      old_select = if (!fresh && !is.null(rec)) unlist(rec$select),
-                      fresh_members = fresh, fresh_records = fresh,
-                      fetch_records = fetch_records, api_key = api_key, step = step)
+  .col_sync_downloads(
+    folder,
+    root,
+    id,
+    select,
+    old_select = if (!fresh && !is.null(rec)) unlist(rec$select),
+    fresh_members = fresh,
+    fresh_records = fresh,
+    fetch_records = fetch_records,
+    api_key = api_key,
+    step = step
+  )
 
-  .col_write_record(rec_file, c(query(), list(credits_import = credits)), col,
-                    c(list(imports = imports), if (!is.null(synced)) list(synced = synced)),
-                    select = select, started = started)
+  .col_write_record(
+    rec_file,
+    c(query(), list(credits_import = credits)),
+    col,
+    c(list(imports = imports), if (!is.null(synced)) list(synced = synced)),
+    select = select,
+    started = started
+  )
   normalizePath(folder)
 }
 
@@ -403,18 +556,26 @@ pro_collection <- function(
 #' @noRd
 .col_check <- function(url, api_key) {
   no_import <- "Queries with `group_by` or `sample` cannot be imported into a collection."
-  if (grepl("[?&](group_by|sample)=", url)) stop(no_import, call. = FALSE)
+  if (grepl("[?&](group_by|sample)=", url)) {
+    stop(no_import, call. = FALSE)
+  }
   oq <- .oa_to_oqo(url, api_key)
   if (is.null(oq)) {
     stop("A single record cannot be made into a collection.", call. = FALSE)
   }
-  if (!is.null(oq$oqo$group_by) || !is.null(oq$oqo$sample)) stop(no_import, call. = FALSE)
+  if (!is.null(oq$oqo$group_by) || !is.null(oq$oqo$sample)) {
+    stop(no_import, call. = FALSE)
+  }
   if (nchar(oq$oql) > 20000L) {
-    stop("The query is ", format(nchar(oq$oql), big.mark = ","), " characters as OQL; ",
-         "OpenAlex imports at most 20,000. Split it, e.g. ",
-         "`pro_query(..., chunk_limit = 200)`, and pass the list of chunks with `name`: ",
-         "they are fetched with pro_fetch() and their IDs added to one collection.",
-         call. = FALSE)
+    stop(
+      "The query is ",
+      format(nchar(oq$oql), big.mark = ","),
+      " characters as OQL; ",
+      "OpenAlex imports at most 20,000. Split it, e.g. ",
+      "`pro_query(..., chunk_limit = 200)`, and pass the list of chunks with `name`: ",
+      "they are fetched with pro_fetch() and their IDs added to one collection.",
+      call. = FALSE
+    )
   }
   oq
 }
@@ -426,8 +587,18 @@ pro_collection <- function(
 #' import's 20,000-character limit.
 #' @keywords internal
 #' @noRd
-.col_members <- function(urls, name, project_folder, select, refresh, access, keys,
-                         verbose, progress, ...) {
+.col_members <- function(
+  urls,
+  name,
+  project_folder,
+  select,
+  refresh,
+  access,
+  keys,
+  verbose,
+  progress,
+  ...
+) {
   api_key <- keys$collection
   started <- Sys.time()
   folder <- .col_folder(project_folder, name)
@@ -442,21 +613,36 @@ pro_collection <- function(
   step(sprintf("checking %d %s", n, if (n == 1L) "query" else "queries"))
   bad <- names(urls)[grepl("[?&](group_by|sample)=", urls)]
   if (length(bad)) {
-    stop("Query `", bad[[1]], "` uses `group_by` or `sample`, which cannot be made ",
-         "into a collection.", call. = FALSE)
+    stop(
+      "Query `",
+      bad[[1]],
+      "` uses `group_by` or `sample`, which cannot be made ",
+      "into a collection.",
+      call. = FALSE
+    )
   }
-  entity <- unique(sub("^/", "", vapply(urls, function(u) httr2::url_parse(u)$path, "")))
+  entity <- unique(sub(
+    "^/",
+    "",
+    vapply(urls, function(u) httr2::url_parse(u)$path, "")
+  ))
   if (length(entity) > 1L) {
-    stop("All queries of one collection must list the same entity, not ",
-         paste(entity, collapse = " and "), ".", call. = FALSE)
+    stop(
+      "All queries of one collection must list the same entity, not ",
+      paste(entity, collapse = " and "),
+      ".",
+      call. = FALSE
+    )
   }
-  if (!nzchar(entity) || grepl("/", entity)) { # e.g. an `oql` query on the root
+  if (!nzchar(entity) || grepl("/", entity)) {
+    # e.g. an `oql` query on the root
     entity <- .col_check(urls[[1]], keys$fetch)$oqo$get_rows %||% "works"
   }
 
   # 2. Keep or drop the recorded collection; nothing is created yet
   old <- .col_read_parts(parts_file)
-  same_parts <- identical(old$part, names(urls)) && identical(old$query_url, unname(urls))
+  same_parts <- identical(old$part, names(urls)) &&
+    identical(old$query_url, unname(urls))
   rec <- .col_read_record(rec_file)
   col <- NULL
   prev_credits <- 0
@@ -467,6 +653,7 @@ pro_collection <- function(
     step(paste("resuming the replacement of collection", old_id))
     rec <- NULL
   } else if (!is.null(rec)) {
+    # jarl-ignore implicit_assignment: each branch of this chain fetches `col` in its condition; fetching it before would cost API calls for branches not taken
     if (identical(rec$via, "members") && same_parts) {
       col <- .col_get(root, rec$collection_id, api_key)
       prev_credits <- as.numeric(rec$credits %||% 0)
@@ -476,40 +663,83 @@ pro_collection <- function(
         rec <- NULL
         prev_credits <- 0
       }
-    } else if (identical(rec$via, "collection") && n == 1L &&
-               .oqo_equivalent(rec$oqo, .oa_to_oqo(urls[[1]], keys$fetch)$oqo) &&
-               !is.null(col <- .col_get(root, rec$collection_id, api_key))) {
+    } else if (
+      identical(rec$via, "collection") &&
+        n == 1L &&
+        .oqo_equivalent(rec$oqo, .oa_to_oqo(urls[[1]], keys$fetch)$oqo) &&
+        !is.null(col <- .col_get(root, rec$collection_id, api_key))
+    ) {
       # Same query, filled by an import before (`fetch_first` switched on)
-      step("same query, now fetched first: keeping collection and syncing its members")
+      step(
+        "same query, now fetched first: keeping collection and syncing its members"
+      )
       .col_clear(folder)
       rec <- NULL
-    } else if (isTRUE(refresh) &&
-               !is.null(col <- .col_keep(root, rec$collection_id, entity, folder, api_key, step))) {
+    } else if (
+      isTRUE(refresh) &&
+        !is.null(
+          col <- .col_keep(
+            root,
+            rec$collection_id,
+            entity,
+            folder,
+            api_key,
+            step
+          )
+        )
+    ) {
       rec <- NULL # the new queries and record are written below
     } else {
       # Deleted only after the new queries are fetched: a failing fetch keeps
       # the old collection. Marked in the record, so a rerun resumes this.
       old_id <- rec$collection_id
-      step(paste("query changed: collection", old_id, "is replaced once fetched"))
+      step(paste(
+        "query changed: collection",
+        old_id,
+        "is replaced once fetched"
+      ))
       .col_clear(folder)
       rec$replaces <- old_id
       rec$members_added <- FALSE
-      jsonlite::write_json(rec, rec_file, auto_unbox = TRUE, pretty = TRUE,
-                           null = "null", digits = NA)
+      jsonlite::write_json(
+        rec,
+        rec_file,
+        auto_unbox = TRUE,
+        pretty = TRUE,
+        null = "null",
+        digits = NA
+      )
       rec <- NULL
     }
   }
   if (is.null(col) && is.null(rec) && is.null(old_id)) {
     # No local record: a collection of that name is taken over with refresh
     # (same ID); without it, stop before the fetch spends credits
-    col <- .col_take_over(root, name, entity, folder, api_key, step, take = isTRUE(refresh))
+    col <- .col_take_over(
+      root,
+      name,
+      entity,
+      folder,
+      api_key,
+      step,
+      take = isTRUE(refresh)
+    )
   }
   created <- is.null(col)
-  if (!is.null(rec)) step("collection exists")
+  if (!is.null(rec)) {
+    step("collection exists")
+  }
   credits0 <- .col_credits_keys(root, keys)
   query <- function(credits, done = list()) {
-    c(list(via = "members", parts = n, parts_file = basename(parts_file),
-           credits = credits), done)
+    c(
+      list(
+        via = "members",
+        parts = n,
+        parts_file = basename(parts_file),
+        credits = credits
+      ),
+      done
+    )
   }
 
   # 3. Fetch the IDs (and the records, if selected) before a collection is
@@ -518,9 +748,16 @@ pro_collection <- function(
   fields <- setdiff(select, "id")
   sel <- if ("all" %in% fields) NULL else c("id", fields)
   fetch_records <- function(sel, dir, resume = FALSE) {
-    pro_fetch(lapply(urls, .col_with_select, sel), project_folder = dir,
-              overwrite = TRUE, resume = resume, api_key = keys$fetch,
-              verbose = verbose, progress = progress, ...)
+    pro_fetch(
+      lapply(urls, .col_with_select, sel),
+      project_folder = dir,
+      overwrite = TRUE,
+      resume = resume,
+      api_key = keys$fetch,
+      verbose = verbose,
+      progress = progress,
+      ...
+    )
   }
   if (is.null(rec)) {
     dir.create(folder, recursive = TRUE, showWarnings = FALSE)
@@ -531,7 +768,11 @@ pro_collection <- function(
   if (fetched) {
     dir <- file.path(folder, if (length(fields)) "records" else "_ids")
     step(if (length(fields)) "fetching records" else "fetching IDs")
-    fetch_records(sel, dir, resume = !isTRUE(refresh) && same_parts && dir.exists(dir))
+    fetch_records(
+      sel,
+      dir,
+      resume = !isTRUE(refresh) && same_parts && dir.exists(dir)
+    )
     ids <- .col_fetched_ids(dir)
   }
 
@@ -542,21 +783,39 @@ pro_collection <- function(
     # the replaced collection, now that the new queries are fetched (its name
     # must be free before the new one is created)
     step(paste("deleting collection", old_id))
-    .col_req(root, "DELETE", c("collections", old_id), api_key, ok = c(204L, 404L))
+    .col_req(
+      root,
+      "DELETE",
+      c("collections", old_id),
+      api_key,
+      ok = c(204L, 404L)
+    )
   }
-  if (created) col <- .col_create(root, name, entity, folder, api_key, step)
+  if (created) {
+    col <- .col_create(root, name, entity, folder, api_key, step)
+  }
   if (is.null(rec)) {
     # Written now so an interrupted run knows the collection
-    .col_write_record(rec_file, query(NA, list(members_added = FALSE)), col,
-                      select = NULL, started = started)
+    .col_write_record(
+      rec_file,
+      query(NA, list(members_added = FALSE)),
+      col,
+      select = NULL,
+      started = started
+    )
   }
   id <- .col_id(col$id)
-  if (verbose) cli::cli_alert_info(paste0("[", name, "] collection ", id))
+  if (verbose) {
+    cli::cli_alert_info(paste0("[", name, "] collection ", id))
+  }
   col <- .col_set_access(root, id, col, access, api_key, step)
   if (fetched) {
     synced <- if (created) {
       step(sprintf("adding %d members", length(ids)))
-      list(added = .col_add_members(root, id, ids, api_key, progress)$added, removed = 0)
+      list(
+        added = .col_add_members(root, id, ids, api_key, progress)$added,
+        removed = 0
+      )
     } else {
       .col_sync_members(root, id, ids, api_key, progress, step)
     }
@@ -564,16 +823,37 @@ pro_collection <- function(
     unlink(file.path(folder, "_ids"), recursive = TRUE)
   }
   col <- .col_get(root, id, api_key) %||% col
-  credits <- sum(prev_credits, .col_credits_keys(root, keys) - credits0, na.rm = TRUE)
+  credits <- sum(
+    prev_credits,
+    .col_credits_keys(root, keys) - credits0,
+    na.rm = TRUE
+  )
 
   # 5. Downloads, in line with `select`; records fetched just now stay
-  .col_sync_downloads(folder, root, id, select,
-                      old_select = if (fetched) select else if (!is.null(rec)) unlist(rec$select),
-                      fresh_members = fetched, fresh_records = FALSE,
-                      fetch_records = fetch_records, api_key = api_key, step = step)
+  .col_sync_downloads(
+    folder,
+    root,
+    id,
+    select,
+    old_select = if (fetched) {
+      select
+    } else if (!is.null(rec)) {
+      unlist(rec$select)
+    },
+    fresh_members = fetched,
+    fresh_records = FALSE,
+    fetch_records = fetch_records,
+    api_key = api_key,
+    step = step
+  )
 
-  .col_write_record(rec_file, query(credits, done), col, select = select,
-                    started = started)
+  .col_write_record(
+    rec_file,
+    query(credits, done),
+    col,
+    select = select,
+    started = started
+  )
   normalizePath(folder)
 }
 
@@ -583,39 +863,65 @@ pro_collection <- function(
 .col_add_members <- function(root, id, ids, api_key, progress, batch = 10000L) {
   groups <- split(ids, ceiling(seq_along(ids) / batch))
   pb <- if (progress && length(groups) > 1L) {
-    cli::cli_progress_bar(format = "adding members {cli::pb_bar} {cli::pb_current}/{cli::pb_total}",
-                          total = length(ids))
+    cli::cli_progress_bar(
+      format = "adding members {cli::pb_bar} {cli::pb_current}/{cli::pb_total}",
+      total = length(ids)
+    )
   }
   added <- 0
   present <- 0
   for (g in groups) {
-    r <- .col_json(.col_req(root, "POST", c("collections", id, "members"), api_key,
-      body = list(member_ids = as.list(g)), ok = c(200L, 201L)))
+    r <- .col_json(.col_req(
+      root,
+      "POST",
+      c("collections", id, "members"),
+      api_key,
+      body = list(member_ids = as.list(g)),
+      ok = c(200L, 201L)
+    ))
     added <- added + (r$added %||% 0)
     present <- present + (r$already_present %||% 0)
     if (!is.null(pb)) cli::cli_progress_update(id = pb, inc = length(g))
   }
-  if (!is.null(pb)) cli::cli_progress_done(id = pb)
+  if (!is.null(pb)) {
+    cli::cli_progress_done(id = pb)
+  }
   list(added = added, already_present = present)
 }
 
 #' Remove member IDs, `batch` per request (OpenAlex takes at most 100)
 #' @keywords internal
 #' @noRd
-.col_remove_members <- function(root, id, ids, api_key, progress, batch = 100L) {
+.col_remove_members <- function(
+  root,
+  id,
+  ids,
+  api_key,
+  progress,
+  batch = 100L
+) {
   groups <- split(ids, ceiling(seq_along(ids) / batch))
   pb <- if (progress && length(groups) > 1L) {
-    cli::cli_progress_bar(format = "removing members {cli::pb_bar} {cli::pb_current}/{cli::pb_total}",
-                          total = length(ids))
+    cli::cli_progress_bar(
+      format = "removing members {cli::pb_bar} {cli::pb_current}/{cli::pb_total}",
+      total = length(ids)
+    )
   }
   removed <- 0
   for (g in groups) {
-    r <- .col_json(.col_req(root, "DELETE", c("collections", id, "members"), api_key,
-      query = list(member_ids = paste(g, collapse = ","))))
+    r <- .col_json(.col_req(
+      root,
+      "DELETE",
+      c("collections", id, "members"),
+      api_key,
+      query = list(member_ids = paste(g, collapse = ","))
+    ))
     removed <- removed + (r$removed %||% 0)
     if (!is.null(pb)) cli::cli_progress_update(id = pb, inc = length(g))
   }
-  if (!is.null(pb)) cli::cli_progress_done(id = pb)
+  if (!is.null(pb)) {
+    cli::cli_progress_done(id = pb)
+  }
   removed
 }
 
@@ -623,8 +929,13 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_member_ids <- function(root, id, api_key) {
-  txt <- httr2::resp_body_string(.col_req(root, "GET", c("collections", id, "members"),
-                                          api_key, query = list(format = "csv")))
+  txt <- httr2::resp_body_string(.col_req(
+    root,
+    "GET",
+    c("collections", id, "members"),
+    api_key,
+    query = list(format = "csv")
+  ))
   utils::read.csv(text = txt, colClasses = "character")$id
 }
 
@@ -632,26 +943,65 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_sync_members <- function(root, id, ids, api_key, progress, step) {
-  current <- .col_member_ids(root, id, api_key)
+  # compare on the ID key: either side may have URL or bare IDs
+  ids <- openalexEcosystemCore::eco_id_key(ids)
+  current <- openalexEcosystemCore::eco_id_key(.col_member_ids(
+    root,
+    id,
+    api_key
+  ))
   add <- setdiff(ids, current)
   drop <- setdiff(current, ids)
-  step(sprintf("syncing members: %d to add, %d to remove", length(add), length(drop)))
-  list(added = .col_add_members(root, id, add, api_key, progress)$added,
-       removed = .col_remove_members(root, id, drop, api_key, progress))
+  step(sprintf(
+    "syncing members: %d to add, %d to remove",
+    length(add),
+    length(drop)
+  ))
+  list(
+    added = .col_add_members(root, id, add, api_key, progress)$added,
+    removed = .col_remove_members(root, id, drop, api_key, progress)
+  )
 }
 
 #' Fetch the IDs of `urls` (into a temporary `_ids/`) and sync the members
 #' @keywords internal
 #' @noRd
-.col_fetch_and_sync <- function(root, id, urls, folder, keys, verbose, progress,
-                                step, ...) {
+.col_fetch_and_sync <- function(
+  root,
+  id,
+  urls,
+  folder,
+  keys,
+  verbose,
+  progress,
+  step,
+  ...
+) {
   dir <- file.path(folder, "_ids")
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   step("fetching IDs")
-  q <- if (is.list(urls)) lapply(urls, .col_with_select, "id") else .col_with_select(urls, "id")
-  pro_fetch(q, project_folder = dir, overwrite = TRUE,
-            api_key = keys$fetch, verbose = verbose, progress = progress, ...)
-  .col_sync_members(root, id, .col_fetched_ids(dir), keys$collection, progress, step)
+  q <- if (is.list(urls)) {
+    lapply(urls, .col_with_select, "id")
+  } else {
+    .col_with_select(urls, "id")
+  }
+  pro_fetch(
+    q,
+    project_folder = dir,
+    overwrite = TRUE,
+    api_key = keys$fetch,
+    verbose = verbose,
+    progress = progress,
+    ...
+  )
+  .col_sync_members(
+    root,
+    id,
+    .col_fetched_ids(dir),
+    keys$collection,
+    progress,
+    step
+  )
 }
 
 #' An existing collection of this name in the account, to take over; NULL if
@@ -659,23 +1009,56 @@ pro_collection <- function(
 #' credits on a collection that cannot be created).
 #' @keywords internal
 #' @noRd
-.col_take_over <- function(root, name, entity, folder, api_key, step, take = TRUE) {
-  res <- .col_json(.col_req(root, "GET", "collections", api_key,
-    query = list(filter = "can_edit:true", search = name, per_page = 100)))$results
-  hit <- Filter(function(x) identical(tolower(x$display_name), tolower(name)), res)
+.col_take_over <- function(
+  root,
+  name,
+  entity,
+  folder,
+  api_key,
+  step,
+  take = TRUE
+) {
+  res <- .col_json(.col_req(
+    root,
+    "GET",
+    "collections",
+    api_key,
+    query = list(filter = "can_edit:true", search = name, per_page = 100)
+  ))$results
+  hit <- Filter(
+    function(x) identical(tolower(x$display_name), tolower(name)),
+    res
+  )
   if (!length(hit)) {
     return(NULL)
   }
   col <- hit[[1]]
   if (!identical(col$entity_type, entity)) {
-    stop("The collection `", name, "` (", .col_id(col$id), ") holds ", col$entity_type,
-         ", not ", entity, ". Choose another `name`.", call. = FALSE)
+    stop(
+      "The collection `",
+      name,
+      "` (",
+      .col_id(col$id),
+      ") holds ",
+      col$entity_type,
+      ", not ",
+      entity,
+      ". Choose another `name`.",
+      call. = FALSE
+    )
   }
   if (!take) {
-    stop("A collection named `", name, "` (", .col_id(col$id), ") exists but is not ",
-         "recorded in `project_folder`. Use `refresh = TRUE` to take it over (same ID; ",
-         "its members are replaced by the query's results), choose another `name`, ",
-         "or delete it on OpenAlex.", call. = FALSE)
+    stop(
+      "A collection named `",
+      name,
+      "` (",
+      .col_id(col$id),
+      ") exists but is not ",
+      "recorded in `project_folder`. Use `refresh = TRUE` to take it over (same ID; ",
+      "its members are replaced by the query's results), choose another `name`, ",
+      "or delete it on OpenAlex.",
+      call. = FALSE
+    )
   }
   step(paste("taking over existing collection", .col_id(col$id)))
   col
@@ -685,43 +1068,68 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_fetched_ids <- function(dir) {
-  files <- list.files(file.path(dir, "parquet"), pattern = "\\.parquet$",
-                      recursive = TRUE, full.names = TRUE)
-  if (!length(files)) return(character(0))
-  con <- .pro_con()
+  files <- list.files(
+    file.path(dir, "parquet"),
+    pattern = "\\.parquet$",
+    recursive = TRUE,
+    full.names = TRUE
+  )
+  if (!length(files)) {
+    return(character(0))
+  }
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  DBI::dbGetQuery(con, sprintf(
-    "SELECT DISTINCT regexp_replace(id, '^.*/', '') AS id FROM read_parquet([%s], union_by_name = true) WHERE id IS NOT NULL",
-    paste(vapply(files, .pro_sql_str, ""), collapse = ", ")
-  ))$id
+  DBI::dbGetQuery(
+    con,
+    sprintf(
+      "SELECT DISTINCT regexp_replace(id, '^.*/', '') AS id FROM read_parquet([%s], union_by_name = true) WHERE id IS NOT NULL",
+      paste(vapply(files, eco_sql_str, ""), collapse = ", ")
+    )
+  )$id
 }
 
 #' `_parts.parquet`: the queries of a members collection (name, URL), in order
 #' @keywords internal
 #' @noRd
 .col_write_parts <- function(file, urls) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  duckdb::duckdb_register(con, "parts", data.frame(
-    i = seq_along(urls), part = names(urls), query_url = unname(urls),
-    stringsAsFactors = FALSE
-  ))
+  duckdb::duckdb_register(
+    con,
+    "parts",
+    data.frame(
+      i = seq_along(urls),
+      part = names(urls),
+      query_url = unname(urls),
+      stringsAsFactors = FALSE
+    )
+  )
   part <- paste0(file, ".part")
-  DBI::dbExecute(con, sprintf(
-    "COPY (SELECT * FROM parts ORDER BY i) TO %s (FORMAT parquet, COMPRESSION zstd)",
-    .pro_sql_str(part)
-  ))
+  DBI::dbExecute(
+    con,
+    sprintf(
+      "COPY (SELECT * FROM parts ORDER BY i) TO %s (FORMAT parquet, COMPRESSION zstd)",
+      eco_sql_str(part)
+    )
+  )
   file.rename(part, file)
 }
 
 #' @keywords internal
 #' @noRd
 .col_read_parts <- function(file) {
-  if (!file.exists(file)) return(NULL)
-  con <- .pro_con()
+  if (!file.exists(file)) {
+    return(NULL)
+  }
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  DBI::dbGetQuery(con, sprintf(
-    "SELECT part, query_url FROM read_parquet(%s) ORDER BY i", .pro_sql_str(file)))
+  DBI::dbGetQuery(
+    con,
+    sprintf(
+      "SELECT part, query_url FROM read_parquet(%s) ORDER BY i",
+      eco_sql_str(file)
+    )
+  )
 }
 
 #' A query URL with `select` set (`NULL`: all fields)
@@ -750,8 +1158,10 @@ pro_collection <- function(
   env <- parent.frame()
   function(msg) {
     if (progress) {
-      cli::cli_progress_step(gsub("([{}])", "\\1\\1", paste0("[", name, "] ", msg)),
-                             .envir = env)
+      cli::cli_progress_step(
+        gsub("([{}])", "\\1\\1", paste0("[", name, "] ", msg)),
+        .envir = env
+      )
     }
   }
 }
@@ -766,9 +1176,21 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_clear <- function(folder) {
-  unlink(file.path(folder, c("members", "records", "_ids", "_parts.parquet",
-                             "_query_oql.txt", "_query.html", "_query_oql.html")),
-         recursive = TRUE)
+  unlink(
+    file.path(
+      folder,
+      c(
+        "members",
+        "records",
+        "_ids",
+        "_parts.parquet",
+        "_query_oql.txt",
+        "_query.html",
+        "_query_oql.html"
+      )
+    ),
+    recursive = TRUE
+  )
 }
 
 #' The query changed and `refresh = TRUE`: keep the collection (same ID; its
@@ -781,7 +1203,11 @@ pro_collection <- function(
   if (is.null(col) || !identical(col$entity_type, entity)) {
     return(NULL)
   }
-  step(paste("query changed: keeping collection", id, "and syncing its members"))
+  step(paste(
+    "query changed: keeping collection",
+    id,
+    "and syncing its members"
+  ))
   .col_clear(folder)
   col
 }
@@ -790,8 +1216,18 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_replace <- function(root, old_id, folder, api_key, step) {
-  step(paste("query changed: deleting collection", old_id, "and re-creating it"))
-  .col_req(root, "DELETE", c("collections", old_id), api_key, ok = c(204L, 404L))
+  step(paste(
+    "query changed: deleting collection",
+    old_id,
+    "and re-creating it"
+  ))
+  .col_req(
+    root,
+    "DELETE",
+    c("collections", old_id),
+    api_key,
+    ok = c(204L, 404L)
+  )
   .col_clear(folder)
 }
 
@@ -803,16 +1239,27 @@ pro_collection <- function(
     return(col)
   }
   step(paste("setting access to", access))
-  .col_json(.col_req(root, "PATCH", c("collections", id), api_key,
-                     body = list(access = access)))
+  .col_json(.col_req(
+    root,
+    "PATCH",
+    c("collections", id),
+    api_key,
+    body = list(access = access)
+  ))
 }
 
 #' @keywords internal
 #' @noRd
 .col_create <- function(root, name, entity, folder, api_key, step) {
   step("creating collection")
-  col <- .col_json(.col_req(root, "POST", "collections", api_key,
-    body = list(display_name = name, entity_type = entity), ok = 201L))
+  col <- .col_json(.col_req(
+    root,
+    "POST",
+    "collections",
+    api_key,
+    body = list(display_name = name, entity_type = entity),
+    ok = 201L
+  ))
   dir.create(folder, recursive = TRUE, showWarnings = FALSE)
   col
 }
@@ -823,8 +1270,18 @@ pro_collection <- function(
 #' all) into `dir`.
 #' @keywords internal
 #' @noRd
-.col_sync_downloads <- function(folder, root, id, select, old_select, fresh_members,
-                                fresh_records, fetch_records, api_key, step) {
+.col_sync_downloads <- function(
+  folder,
+  root,
+  id,
+  select,
+  old_select,
+  fresh_members,
+  fresh_records,
+  fetch_records,
+  api_key,
+  step
+) {
   members <- file.path(folder, "members")
   records <- file.path(folder, "records")
   if (is.null(select)) {
@@ -836,8 +1293,13 @@ pro_collection <- function(
     unlink(members, recursive = TRUE)
     dir.create(file.path(members, "parquet"), recursive = TRUE)
     csv <- file.path(members, "members.csv")
-    resp <- .col_req(root, "GET", c("collections", id, "members"), api_key,
-                     query = list(format = "csv"))
+    resp <- .col_req(
+      root,
+      "GET",
+      c("collections", id, "members"),
+      api_key,
+      query = list(format = "csv")
+    )
     writeBin(httr2::resp_body_raw(resp), csv)
     step("converting IDs to parquet")
     .col_csv_to_parquet(csv, file.path(members, "parquet", "members.parquet"))
@@ -845,18 +1307,23 @@ pro_collection <- function(
   }
 
   new_f <- setdiff(select, "id")
-  old_f <- if (dir.exists(file.path(records, "parquet"))) setdiff(old_select, "id")
+  old_f <- if (dir.exists(file.path(records, "parquet"))) {
+    setdiff(old_select, "id")
+  }
   if (length(new_f) == 0L) {
     unlink(records, recursive = TRUE)
     return(invisible())
   }
   all_new <- "all" %in% new_f
-  refetch <- fresh_records || is.null(old_f) || !identical(all_new, "all" %in% old_f) ||
+  refetch <- fresh_records ||
+    is.null(old_f) ||
+    !identical(all_new, "all" %in% old_f) ||
     !all(new_f %in% old_f)
+  drop <- if (all_new) character() else setdiff(old_f, new_f)
   if (refetch) {
     step("downloading records")
     fetch_records(if (all_new) NULL else c("id", new_f), records)
-  } else if (!all_new && length(drop <- setdiff(old_f, new_f))) {
+  } else if (length(drop)) {
     step(paste("dropping", paste(drop, collapse = ", "), "from the records"))
     .col_drop_columns(file.path(records, "parquet"), drop)
   }
@@ -867,13 +1334,19 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_csv_to_parquet <- function(csv, parquet) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   part <- paste0(parquet, ".part")
-  DBI::dbExecute(con, sprintf(
-    "COPY (SELECT * FROM read_csv(%s, header = true, auto_detect = true)) TO %s (FORMAT parquet)",
-    .pro_sql_str(csv), .pro_sql_str(part)
-  ))
+  DBI::dbExecute(
+    con,
+    sprintf(
+      # bare OpenAlex IDs (STANDARD I1)
+      "COPY (SELECT * REPLACE (regexp_replace(id::VARCHAR, '^https?://openalex\\.org/', '', 'i') AS id)
+       FROM read_csv(%s, header = true, auto_detect = true)) TO %s (FORMAT parquet)",
+      eco_sql_str(csv),
+      eco_sql_str(part)
+    )
+  )
   file.rename(part, parquet)
 }
 
@@ -881,19 +1354,35 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_drop_columns <- function(dir, drop) {
-  con <- .pro_con()
+  con <- eco_con()
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  for (f in list.files(dir, pattern = "\\.parquet$", recursive = TRUE, full.names = TRUE)) {
-    cols <- DBI::dbGetQuery(con, sprintf(
-      "SELECT name FROM parquet_schema(%s)", .pro_sql_str(f)))$name
+  for (f in list.files(
+    dir,
+    pattern = "\\.parquet$",
+    recursive = TRUE,
+    full.names = TRUE
+  )) {
+    cols <- DBI::dbGetQuery(
+      con,
+      sprintf(
+        "SELECT name FROM parquet_schema(%s)",
+        eco_sql_str(f)
+      )
+    )$name
     ex <- intersect(drop, cols)
-    if (!length(ex)) next
+    if (!length(ex)) {
+      next
+    }
     part <- paste0(f, ".part")
-    DBI::dbExecute(con, sprintf(
-      "COPY (SELECT * EXCLUDE (%s) FROM read_parquet(%s)) TO %s (FORMAT parquet)",
-      paste0('"', gsub('"', '""', ex), '"', collapse = ", "),
-      .pro_sql_str(f), .pro_sql_str(part)
-    ))
+    DBI::dbExecute(
+      con,
+      sprintf(
+        "COPY (SELECT * EXCLUDE (%s) FROM read_parquet(%s)) TO %s (FORMAT parquet)",
+        paste0('"', gsub('"', '""', ex), '"', collapse = ", "),
+        eco_sql_str(f),
+        eco_sql_str(part)
+      )
+    )
     file.rename(part, f)
   }
 }
@@ -902,10 +1391,15 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_wait <- function(root, id, imp_id, api_key, progress) {
-  delay <- getOption("openalexPro.collection_poll", 2)
+  delay <- openalexEcosystemCore::eco_get("openalexPro", "collection_poll")
   pb <- NULL
   repeat {
-    s <- .col_json(.col_req(root, "GET", c("collections", id, "imports", imp_id), api_key))
+    s <- .col_json(.col_req(
+      root,
+      "GET",
+      c("collections", id, "imports", imp_id),
+      api_key
+    ))
     if (progress && !is.null(s$result_count) && s$result_count > 0) {
       if (is.null(pb)) {
         pb <- cli::cli_progress_bar(
@@ -915,18 +1409,30 @@ pro_collection <- function(
       }
       cli::cli_progress_update(id = pb, set = s$added %||% 0)
     }
-    if (identical(s$status, "done")) break
+    if (identical(s$status, "done")) {
+      break
+    }
     if (identical(s$status, "failed")) {
-      stop("The OpenAlex import failed: ", s$error$code %||% "", ": ",
-           s$error$message %||% "", call. = FALSE)
+      stop(
+        "The OpenAlex import failed: ",
+        s$error$code %||% "",
+        ": ",
+        s$error$message %||% "",
+        call. = FALSE
+      )
     }
     Sys.sleep(delay)
     delay <- min(max(delay, 0.01) * 1.5, 30)
   }
-  if (!is.null(pb)) cli::cli_progress_done(id = pb)
+  if (!is.null(pb)) {
+    cli::cli_progress_done(id = pb)
+  }
   if (isTRUE(s$stopped_at_limit)) {
-    warning("The import stopped at the collection limit (1,000,000 members): ",
-            "the collection holds only part of the query.", call. = FALSE)
+    warning(
+      "The import stopped at the collection limit (1,000,000 members): ",
+      "the collection holds only part of the query.",
+      call. = FALSE
+    )
   }
   s
 }
@@ -935,26 +1441,52 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_import_state <- function(root, id, api_key) {
-  res <- .col_json(.col_req(root, "GET", c("collections", id, "imports"), api_key))$results
+  res <- .col_json(.col_req(
+    root,
+    "GET",
+    c("collections", id, "imports"),
+    api_key
+  ))$results
   status <- vapply(res, function(x) x$status %||% "", "")
   running <- res[status %in% c("queued", "running")]
-  list(running = if (length(running)) running[[1]]$id, done = any(status == "done"))
+  list(
+    running = if (length(running)) running[[1]]$id,
+    done = any(status == "done")
+  )
 }
 
 #' Keep the useful fields of an import status
 #' @keywords internal
 #' @noRd
 .col_add_import <- function(imports, s) {
-  c(imports, list(s[intersect(names(s), c("id", "status", "result_count", "added",
-                                          "already_present", "stopped_at_limit",
-                                          "updated_date"))]))
+  c(
+    imports,
+    list(s[intersect(
+      names(s),
+      c(
+        "id",
+        "status",
+        "result_count",
+        "added",
+        "already_present",
+        "stopped_at_limit",
+        "updated_date"
+      )
+    )])
+  )
 }
 
 #' GET a collection; NULL if it does not exist (any more)
 #' @keywords internal
 #' @noRd
 .col_get <- function(root, id, api_key) {
-  resp <- .col_req(root, "GET", c("collections", id), api_key, ok = c(200L, 404L))
+  resp <- .col_req(
+    root,
+    "GET",
+    c("collections", id),
+    api_key,
+    ok = c(200L, 404L)
+  )
   if (httr2::resp_status(resp) == 404L) NULL else .col_json(resp)
 }
 
@@ -972,7 +1504,12 @@ pro_collection <- function(
 #' @noRd
 .col_credits <- function(root, api_key) {
   x <- tryCatch(
-    .col_json(.col_req(root, "GET", "rate-limit", api_key))$rate_limit$credits_used,
+    .col_json(.col_req(
+      root,
+      "GET",
+      "rate-limit",
+      api_key
+    ))$rate_limit$credits_used,
     error = function(e) NULL
   )
   if (is.null(x)) NA_real_ else as.numeric(x)
@@ -982,22 +1519,39 @@ pro_collection <- function(
 #' @keywords internal
 #' @noRd
 .col_credits_keys <- function(root, keys) {
-  sum(vapply(unique(c(keys$collection, keys$fetch)),
-             function(k) .col_credits(root, k), numeric(1)))
+  sum(vapply(
+    unique(c(keys$collection, keys$fetch)),
+    function(k) .col_credits(root, k),
+    numeric(1)
+  ))
 }
 
 #' A collections API request; stops with OpenAlex's message on other statuses
 #' @keywords internal
 #' @noRd
-.col_req <- function(root, method, path, api_key, body = NULL, query = NULL,
-                     ok = 200L) {
+.col_req <- function(
+  root,
+  method,
+  path,
+  api_key,
+  body = NULL,
+  query = NULL,
+  ok = 200L
+) {
   req <- httr2::request(root) |>
     httr2::req_url_path_append(path) |>
     httr2::req_method(method) |>
     .oa_auth(api_key) |>
-    httr2::req_user_agent(paste0("openalexPro/", utils::packageVersion("openalexPro")))
-  if (length(query)) req <- httr2::req_url_query(req, !!!query)
-  if (!is.null(body)) req <- httr2::req_body_json(req, body, auto_unbox = TRUE)
+    httr2::req_user_agent(paste0(
+      "openalexPro/",
+      utils::packageVersion("openalexPro")
+    ))
+  if (length(query)) {
+    req <- httr2::req_url_query(req, !!!query)
+  }
+  if (!is.null(body)) {
+    req <- httr2::req_body_json(req, body, auto_unbox = TRUE)
+  }
   resp <- api_call(req, get_html_response = NULL)
   status <- httr2::resp_status(resp)
   if (status %in% ok) {
@@ -1005,22 +1559,33 @@ pro_collection <- function(
   }
   b <- tryCatch(httr2::resp_body_json(resp), error = function(e) NULL)
   msg <- c(paste0(
-    "OpenAlex ", method, " /", paste(path, collapse = "/"), ": HTTP ", status,
+    "OpenAlex ",
+    method,
+    " /",
+    paste(path, collapse = "/"),
+    ": HTTP ",
+    status,
     if (!is.null(b$code)) paste0(" (", b$code, ")"),
     if (!is.null(b$message)) paste0(": ", b$message)
   ))
   if (status == 401L) {
-    msg <- c(msg, i = paste0(
-      "Collections need a personal OpenAlex API key; organisation keys and some ",
-      "older keys are refused even when they work for queries. Pass it as `api_key`."
-    ))
+    msg <- c(
+      msg,
+      i = paste0(
+        "Collections need a personal OpenAlex API key; organisation keys and some ",
+        "older keys are refused even when they work for queries. Pass it as `api_key`."
+      )
+    )
   }
   if (identical(b$code, "display_name_duplicate")) {
-    msg <- c(msg, i = paste0(
-      "A collection with this name exists but is not recorded in `project_folder`. ",
-      "Use `refresh = TRUE` to take it over (same ID; its members are replaced by ",
-      "the query's results), choose another `name`, or delete it on OpenAlex."
-    ))
+    msg <- c(
+      msg,
+      i = paste0(
+        "A collection with this name exists but is not recorded in `project_folder`. ",
+        "Use `refresh = TRUE` to take it over (same ID; its members are replaced by ",
+        "the query's results), choose another `name`, or delete it on OpenAlex."
+      )
+    )
   }
   cli::cli_abort(gsub("([{}])", "\\1\\1", msg), call = NULL)
 }
@@ -1028,7 +1593,14 @@ pro_collection <- function(
 #' Write `_collection.json`: the route's query fields, the collection, `extra`
 #' @keywords internal
 #' @noRd
-.col_write_record <- function(file, query, col, extra = list(), select, started) {
+.col_write_record <- function(
+  file,
+  query,
+  col,
+  extra = list(),
+  select,
+  started
+) {
   record <- c(
     query,
     list(
@@ -1048,6 +1620,12 @@ pro_collection <- function(
     extra,
     list(select = if (!is.null(select)) as.list(select))
   )
-  jsonlite::write_json(record, file, auto_unbox = TRUE, pretty = TRUE,
-                       null = "null", digits = NA)
+  jsonlite::write_json(
+    record,
+    file,
+    auto_unbox = TRUE,
+    pretty = TRUE,
+    null = "null",
+    digits = NA
+  )
 }

@@ -21,14 +21,12 @@ opt_filter_names <- function(update = FALSE, entity = "works") {
 #' Fetch and cache the filter names or select fields OpenAlex accepts
 #'
 #' @param kind `"filter_names"` or `"select_fields"`; also the cache key in
-#'   `getOption("openalexPro")`, which holds one vector per entity.
+#'   `.pro_state` (not saved), which holds one vector per entity.
 #' @keywords internal
 #' @noRd
 .oa_allowed_names <- function(kind, entity, update) {
   stopifnot(is.character(entity), length(entity) == 1L, nzchar(entity))
-  cache <- getOption("openalexPro")[[kind]]
-  # Before 0.13.0 the cache held a single (works) vector, not a list.
-  if (!is.list(cache)) cache <- list()
+  cache <- .pro_state[[kind]] %||% list()
   if (!update && !is.null(cache[[entity]])) {
     return(cache[[entity]])
   }
@@ -48,14 +46,16 @@ opt_filter_names <- function(update = FALSE, entity = "works") {
   req <- httr2::request("https://api.openalex.org") |>
     httr2::req_url_path_append(entity) |>
     httr2::req_url_query(!!!probe)
-  req <- .oa_auth(req, pro_api_key())
+  req <- .oa_auth(req, openalexEcosystemCore::eco_key("openalexPro"))
   resp <- api_call(req, get_html_response = NULL)
   msg <- tryCatch(
     httr2::resp_body_json(resp)$message,
     error = function(e) NULL
   )
 
-  if (!is.character(msg) || length(msg) != 1L || !grepl(marker, msg, fixed = TRUE)) {
+  if (
+    !is.character(msg) || length(msg) != 1L || !grepl(marker, msg, fixed = TRUE)
+  ) {
     # No list (e.g. HTTP 404 for a retired entity): validation is skipped and
     # OpenAlex's own error reaches the user. Not cached, so a transient
     # failure does not switch validation off for the rest of the session.
@@ -64,10 +64,7 @@ opt_filter_names <- function(update = FALSE, entity = "works") {
   allowed <- sub(paste0(".*", marker), "", msg)
   allowed <- strsplit(sub("\\.$", "", allowed), ", ", fixed = TRUE)[[1]]
 
-  oao <- getOption("openalexPro")
-  if (is.null(oao)) oao <- list()
   cache[[entity]] <- allowed
-  oao[[kind]] <- cache
-  options(openalexPro = oao)
+  .pro_state[[kind]] <- cache
   allowed
 }

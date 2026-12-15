@@ -12,8 +12,8 @@ pro_collection(
   refresh = FALSE,
   access = NULL,
   fetch_first = FALSE,
-  api_key,
-  api_key_fetch = api_key,
+  api_key = openalexEcosystemCore::eco_key("openalexPro", "collection_api_key"),
+  api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"),
   verbose = FALSE,
   progress = TRUE,
   ...
@@ -53,11 +53,14 @@ its IDs with \code{\link[=pro_fetch]{pro_fetch()}} and adding them as members, i
 import (see \strong{Fetch first}). A list with \code{name} is always filled this
 way.}
 
-\item{api_key}{A personal OpenAlex API key for the collection
-calls. Required.}
+\item{api_key}{A personal OpenAlex API key for the collection calls.
+Default: the key in the keyring entry named by the setting
+\code{collection_api_key} (default \code{"API_openalex_collection"}).
+Required.}
 
 \item{api_key_fetch}{The OpenAlex API key for the queries that fill the
-collection. Defaults to \code{api_key}.}
+collection. Default: the key in the keyring entry named by the setting
+\code{api_key} (default \code{"API_openalex"}).}
 
 \item{verbose}{Print the collection ID(s).}
 
@@ -180,7 +183,9 @@ key (another key gets HTTP 404).
 }
 \examples{
 \dontrun{
-key <- keyring::key_get("API_openalex_personal") # a personal key
+# Keys from the keyring entries API_openalex_collection (collection calls)
+# and API_openalex (queries); see the settings collection_api_key and api_key
+key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key")
 q <- pro_query(search = "coral bleaching", publication_year = 2024)
 f <- pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
                     api_key = key)
@@ -204,7 +209,7 @@ pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
 # and their IDs added as members
 pro_collection(pro_query(doi = dois, chunk_limit = 200), name = "my dois",
                project_folder = "proj", api_key = key,
-               api_key_fetch = pro_api_key(), workers = 8)
+               api_key_fetch = openalexEcosystemCore::eco_key("openalexPro"), workers = 8)
 
 # A single query, fetched first instead of imported
 pro_collection(q, name = "coral 2024 fetched", project_folder = "proj",

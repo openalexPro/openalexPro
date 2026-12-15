@@ -39,10 +39,4 @@
 #'
 #' @export
 #' @md
-id_block <- function(ids) {
-  ## Extract trailing numeric portion from any ID format
-  numeric_part <- as.numeric(sub(".*?(\\d+)$", "\\1", ids))
-
-  ## Compute block (integer division by 10000)
-  as.integer(floor(numeric_part / 10000))
-}
+id_block <- function(ids) eco_id_block(ids)

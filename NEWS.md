@@ -1,6 +1,58 @@
 # openalexPro (development version)
 
-- Works whose `abstract_inverted_index` repeats a word as a key (OpenAlex
+* Agent skill `openalex-pro` in `inst/skills` (STANDARD P11,
+  openalexPro/openalexPro_Ecosystem#7); install it with
+  `openalexEcosystemCore::skill_install(which = "packages")`.
+
+* **Breaking:** argument names follow STANDARD P10
+  (openalexPro/openalexPro_Ecosystem#8): `compatibility_report(output)` (was
+  `output_dir`), `compatibility_report(verbose)` (was `quiet`, inverted; default
+  `verbose = TRUE` as before `quiet = FALSE`), `oapro_example_corpus(output)` (was `out`).
+
+* **Breaking:** OpenAlex IDs are written bare (`W2741809807`), not as URLs
+  (`https://openalex.org/W2741809807`), following STANDARD 0.2 I1
+  (openalexPro/openalexPro_Ecosystem#8). `pro_request()` strips the URL from
+  every OpenAlex entity ID in the pages it saves (`id`, `referenced_works`,
+  `related_works`, `ids.openalex`, nested author, institution, source, topic
+  IDs, …); path-like IDs (`https://openalex.org/domains/2`, keywords, types)
+  stay as returned. Collection members are stored bare too. Join old (URL) and
+  new corpora with `openalexEcosystemCore::eco_id_key()`.
+
+* Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+
+* Imports `openalexEcosystemCore` (the renamed `openalexStandard`; openalexPro/openalexPro_Ecosystem#8).
+
+* Uses the shared helpers of openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8). `_query.json` records the writing
+  package as `writer: "openalexPro <version>"` instead of the field
+  `openalexPro: "<version>"`. The OQL HTML pages also escape `"` as `&quot;`.
+
+* **Breaking:** settings now go through openalexEcosystemCore
+  (openalexPro/openalexPro_Ecosystem#8). The API key is read from the keyring
+  entry named by the setting `api_key` (default `"API_openalex"`); store the
+  key with `keyring::key_set("API_openalex")`, or use another entry with
+  `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
+  On CI, set `R_KEYRING_BACKEND=env` and the key in the environment variable
+  `API_openalex`. Other settings: `collection_api_key` (default
+  `"API_openalex_collection"`, the key for collections), `ratelimit_check` (replaces the option
+  `openalexPro.ratelimit_check`) and `collection_poll` (replaces the option
+  `openalexPro.collection_poll`); each can also be set by an environment
+  variable such as `OPENALEXPRO_RATELIMIT_CHECK`.
+
+* `pro_collection()`: `api_key` now defaults to the key in the keyring entry
+  `API_openalex_collection` (setting `collection_api_key`) and `api_key_fetch`
+  to the one in `API_openalex` (setting `api_key`); before, `api_key` had no
+  default and `api_key_fetch` defaulted to `api_key`.
+
+* **Breaking:** `pro_api_key()` and `opt_api_key()` are removed. Defaults
+  `api_key = pro_api_key()` are now `api_key = openalexEcosystemCore::eco_key("openalexPro")`.
+
+* **Breaking:** the options `openalexPro` (`api_key`), `openalexPro.ratelimit_check`,
+  `openalexPro.collection_poll` and the environment variable `openalexPro.api_key`
+  are no longer read. The filter-name / select-field cache is kept in a
+  package-internal environment instead of `options(openalexPro = ...)`.
+
+* Works whose `abstract_inverted_index` repeats a word as a key (OpenAlex
   writes e.g. `{"the": [0, 3], ..., "the": [4]}` for about 0.3% of works) no
   longer fail. With DuckDB >= 2.0 a single such work failed the conversion of
   its whole page in `pro_request_parquet()` / `pro_fetch()` ("Map keys must be

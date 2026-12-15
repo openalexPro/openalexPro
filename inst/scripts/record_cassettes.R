@@ -4,17 +4,19 @@
 #
 # Run from the package root in an R session:
 #
-#   Sys.setenv(openalexPro.api_key = "your-real-key")
+#   keyring::key_set("API_openalex") # once
 #   source("inst/scripts/record_cassettes.R")
 #
 # After recording, run devtools::test() normally (without the env var) to
 # verify all tests pass in playback mode.
 
-api_key <- pro_api_key()
-if (is.null(api_key) || !nzchar(api_key) || identical(api_key, "test-api-key")) {
+api_key <- openalexEcosystemCore::eco_key("openalexPro")
+if (
+  is.null(api_key) || !nzchar(api_key) || identical(api_key, "test-api-key")
+) {
   stop(
-    "openalexPro.api_key is not set.\n",
-    "Run first: Sys.setenv(openalexPro.api_key = 'your-real-key')"
+    "No API key in the keyring.\n",
+    "Run first: keyring::key_set(\"API_openalex\")"
   )
 }
 
@@ -28,7 +30,7 @@ key_ok <- tryCatch(
 )
 if (!isTRUE(key_ok)) {
   stop(
-    "openalexPro.api_key appears invalid (rate-limit endpoint failed).\n",
+    "The API key appears invalid (rate-limit endpoint failed).\n",
     "Not re-recording cassettes to avoid replacing them with HTTP 401 responses."
   )
 }
@@ -90,11 +92,18 @@ for (f in new_cassettes) {
   writeLines(lines, f)
 }
 message("Sanitized ", length(new_cassettes), " cassette(s).")
-leaks <- new_cassettes[vapply(new_cassettes, function(f) {
-  any(grepl(api_key, readLines(f, warn = FALSE), fixed = TRUE))
-}, logical(1))]
+leaks <- new_cassettes[vapply(
+  new_cassettes,
+  function(f) {
+    any(grepl(api_key, readLines(f, warn = FALSE), fixed = TRUE))
+  },
+  logical(1)
+)]
 if (length(leaks) > 0L) {
-  stop("The API key is still present in: ", paste(basename(leaks), collapse = ", "))
+  stop(
+    "The API key is still present in: ",
+    paste(basename(leaks), collapse = ", ")
+  )
 }
 message("\nCassettes recorded:")
 message(paste(" -", basename(new_cassettes), collapse = "\n"))
@@ -103,7 +112,9 @@ message(paste(" -", basename(new_cassettes), collapse = "\n"))
 missing <- setdiff(basename(cassettes), basename(new_cassettes))
 if (length(missing) > 0L) {
   stop(
-    length(missing), " cassette(s) were not re-created (did the test run ",
-    "stop early?):\n  ", paste(missing, collapse = "\n  ")
+    length(missing),
+    " cassette(s) were not re-created (did the test run ",
+    "stop early?):\n  ",
+    paste(missing, collapse = "\n  ")
   )
 }

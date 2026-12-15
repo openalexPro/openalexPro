@@ -20,7 +20,7 @@ URL: https://github.com/openalexPro/openalexPro, https://openalexpro.github.io/o
 BugReports: https://github.com/openalexPro/openalexPro/issues
 License: MIT + file LICENSE
 Depends:
-    R (>= 4.2)
+    R (>= 4.5)
 Imports:
     arrow,
     cli,
@@ -33,7 +33,7 @@ Imports:
     httr2 (>= 1.0.0),
     jqr,
     jsonlite,
-    openalexStandard,
+    openalexEcosystemCore,
     progressr,
     rlang
 Additional_repositories: 
@@ -54,7 +54,7 @@ Encoding: UTF-8
 VignetteBuilder: quarto
 Remotes:
     openalexPro/openalexAPI,
-    openalexStandard=openalexPro/openalexPro_Ecosystem/pkg/openalexStandard
+    openalexPro/openalexEcosystemCore
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
-Config/openalexPro/standard: 0.1
+Config/openalexPro/standard: 0.2

@@ -157,7 +157,7 @@ sample_parquet_n <- function(
   # Create a temporary DuckDB connection if needed
   local_con <- is.null(con)
   if (local_con) {
-    con <- DBI::dbConnect(.pro_duckdb())
+    con <- DBI::dbConnect(eco_duckdb())
     on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   }
 

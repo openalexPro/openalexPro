@@ -19,7 +19,7 @@ devtools::check()         # Full R CMD CHECK
 
 ```r
 Sys.setenv(OPENALEXPRO_LIVE_TESTS = "true")
-Sys.setenv(openalexPro.api_key = "<your-key>")
+keyring::key_set("API_openalex") # once; or R_KEYRING_BACKEND=env + env var API_openalex
 devtools::test(filter = "900")
 ```
 
@@ -71,11 +71,11 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ### Supporting functions
 
-- `id_block()` — converts an OpenAlex ID to its block number (`floor(numeric_id / 10000)`)
+- `id_block()` — converts an OpenAlex ID to its block number (`floor(numeric_id / 10000)`); a wrapper of `openalexEcosystemCore::eco_id_block()`
 - `infer_json_schema()` — per-file schema inference with two-level caching
 - `opt_select_fields()`, `opt_filter_names()` — accepted select fields / filter names per `entity` (default `"works"`), parsed from OpenAlex's error message for an invalid name (free) and cached per entity for the session; `update = TRUE` refetches
 - `oa_schema()` — get or refresh the baseline entity schema used by `pro_request_parquet(schema = "auto")`
-- `.pro_con()` / `.pro_worker_memory()` / `.pro_temp_dir()` (internal, `R/utils_duckdb.R`) — the configured DuckDB connection factory and its budget helpers
+- `.pro_worker_memory()` / `.pro_temp_dir()` (internal, `R/utils_duckdb.R`) — the per-worker memory budget and spill directory for `eco_con()`. The DuckDB driver, connection factory, byte sizes, SQL literals, HTML escaping and the `_query.json` writer are the shared `eco_*` helpers of openalexEcosystemCore (imported in `R/utils_duckdb.R`)
 
 ## Branching
 
@@ -85,19 +85,19 @@ OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is a
 
 ## Debug Options
 
-- `options(openalexPro.ratelimit_check = TRUE)` — print rate-limit status before every API call (via `api_call()`)
+- `openalexEcosystemCore::eco_set("openalexPro", ratelimit_check = TRUE)` — print rate-limit status before every API call (via `api_call()`)
 
 ## Key Conventions
 
-- `project_dir` is the standard output directory parameter (consistent across `pro_fetch()`, `pro_request()`)
-- OpenAlex IDs accepted in both short form (`W2741809807`) and long form (`https://openalex.org/W2741809807`)
+- Argument names follow STANDARD P10: `project_folder` (the folder a function downloads into and builds from, e.g. `pro_fetch()`), `output` (the folder or file a function writes, e.g. `pro_request()`), `corpus`, `verbose`, `progress`, `overwrite`, `workers`, `memory_limit`, `temp_dir`, `api_key`
+- OpenAlex IDs accepted in both short form (`W2741809807`) and long form (`https://openalex.org/W2741809807`); written bare (STANDARD 0.2 I1, `.pr_bare_ids()` in `pro_request()`)
 - Nested query lists produce hive-partitioned parquet: depth 1 → `query=<name>`, depth N → `query_lN=<name>`
 - VCR cassettes record/replay API calls; `api_key` is filtered to `<api-key>` in cassettes
 - `OPENALEXPRO_LIVE_TESTS=true` + a real API key enables live API tests in `test-900`
 
 ### DuckDB connections
 
-All DuckDB connections go through `.pro_con()` (`R/utils_duckdb.R`), which sets `preserve_insertion_order`, `memory_limit`, `threads` and `temp_directory`, and optionally loads the JSON extension.
+All DuckDB connections go through `eco_con()` (openalexEcosystemCore), which sets `preserve_insertion_order`, `memory_limit`, `threads` and `temp_directory`, and loads extensions (`extensions = "json"`). A bare driver, where a connection is passed on, is `eco_duckdb()`.
 
 Do not open a bare `dbConnect(duckdb::duckdb())` in a worker. DuckDB's defaults are a `memory_limit` of ~80% of system RAM **per instance** — so N workers promise 0.8 × N of the machine — and a `temp_directory` of `.tmp` *relative to the working directory*, which every worker inherits and then corrupts by writing colliding `duckdb_temp_storage_*.tmp` files. `pro_request_parquet()` gives each worker a derived budget, `threads = 1`, and a private spill directory under `tempdir()`.
 

@@ -127,16 +127,23 @@ test_that("extract_doi() still rejects strings that are not DOIs", {
 test_that("extract_doi() suffix and prefix handle SICI DOIs", {
   sici <- "10.1175/1520-0450(1963)002<0713:ooasds>2.0.co;2"
   expect_identical(unname(extract_doi(sici, what = "prefix")), "10.1175")
-  expect_identical(unname(extract_doi(sici, what = "suffix")),
-                   "1520-0450(1963)002<0713:ooasds>2.0.co;2")
+  expect_identical(
+    unname(extract_doi(sici, what = "suffix")),
+    "1520-0450(1963)002<0713:ooasds>2.0.co;2"
+  )
 })
 
 test_that("extract_doi() keeps SICI check character '#' but not URL fragments", {
   expect_identical(
-    unname(extract_doi("10.1002/(SICI)1096-9837(199908)24:8<687::AID-ESP991>3.0.CO;2-#")),
+    unname(extract_doi(
+      "10.1002/(SICI)1096-9837(199908)24:8<687::AID-ESP991>3.0.CO;2-#"
+    )),
     "10.1002/(sici)1096-9837(199908)24:8<687::aid-esp991>3.0.co;2-#"
   )
-  expect_identical(unname(extract_doi("https://doi.org/10.1234/abc#section")), "10.1234/abc")
+  expect_identical(
+    unname(extract_doi("https://doi.org/10.1234/abc#section")),
+    "10.1234/abc"
+  )
 })
 
 test_that("extract_doi() decodes percent-encoding, also double encoding", {
@@ -162,7 +169,13 @@ test_that("extract_doi() rejects DOIs with unfilled placeholders instead of trun
 
 test_that("extract_doi(lower = FALSE) keeps the case of the input", {
   expect_identical(
-    unname(extract_doi(c("doi: 10.1000/XYZ456 ", "10.1890/0012-9658(2006)87%255B1877:MBDICL%255D2.0.CO;2"), lower = FALSE)),
+    unname(extract_doi(
+      c(
+        "doi: 10.1000/XYZ456 ",
+        "10.1890/0012-9658(2006)87%255B1877:MBDICL%255D2.0.CO;2"
+      ),
+      lower = FALSE
+    )),
     c("10.1000/XYZ456", "10.1890/0012-9658(2006)87[1877:MBDICL]2.0.CO;2")
   )
 })
@@ -170,8 +183,14 @@ test_that("extract_doi(lower = FALSE) keeps the case of the input", {
 test_that("extract_doi() drops a full stop or semicolon at the end", {
   x <- c("doi:10.1098/rstb.2016.0173.", "see 10.1098/RSTB.2016.0173; and more")
   expect_identical(unname(extract_doi(x)), rep("10.1098/rstb.2016.0173", 2))
-  expect_identical(unname(extract_doi(x, lower = FALSE))[2], "10.1098/RSTB.2016.0173")
-  expect_identical(unname(extract_doi(x, what = "suffix")), rep("rstb.2016.0173", 2))
+  expect_identical(
+    unname(extract_doi(x, lower = FALSE))[2],
+    "10.1098/RSTB.2016.0173"
+  )
+  expect_identical(
+    unname(extract_doi(x, what = "suffix")),
+    rep("rstb.2016.0173", 2)
+  )
   # SICI DOIs end in ";2" or ";2-#", which stay intact
   expect_identical(
     unname(extract_doi("10.1175/1520-0450(1963)002<0713:ooasds>2.0.co;2.")),

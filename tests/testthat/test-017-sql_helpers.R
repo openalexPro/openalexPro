@@ -11,7 +11,7 @@ test_that("oa_works_abstract_sql() returns a non-empty character scalar", {
 
 test_that("oa_works_abstract_sql() keeps repeated keys (DuckDB >= 2.0)", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   # OpenAlex sometimes repeats a word as a key; a MAP cast fails on that
   result <- DBI::dbGetQuery(
@@ -30,19 +30,22 @@ test_that("oa_works_abstract_sql() keeps repeated keys (DuckDB >= 2.0)", {
 
 test_that("oa_works_abstract_sql() expression evaluates to NULL for NULL input", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   abstract_sql <- oa_works_abstract_sql()
   result <- DBI::dbGetQuery(
     con,
-    sprintf("SELECT (%s) AS abstract FROM (SELECT NULL AS abstract_inverted_index)", abstract_sql)
+    sprintf(
+      "SELECT (%s) AS abstract FROM (SELECT NULL AS abstract_inverted_index)",
+      abstract_sql
+    )
   )
   expect_true(is.na(result$abstract))
 })
 
 test_that("oa_works_abstract_sql() reconstructs abstract from MAP input", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   abstract_sql <- oa_works_abstract_sql()
   # MAP(VARCHAR, BIGINT[]) input: {"Hello": [0], "world": [1]}
@@ -59,7 +62,7 @@ test_that("oa_works_abstract_sql() reconstructs abstract from MAP input", {
 
 test_that("oa_works_abstract_sql() reconstructs abstract from STRUCT input", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   abstract_sql <- oa_works_abstract_sql()
   # STRUCT input — what DuckDB infers when no duplicate keys are present
@@ -76,7 +79,7 @@ test_that("oa_works_abstract_sql() reconstructs abstract from STRUCT input", {
 
 test_that("oa_works_abstract_sql() reconstructs abstract from VARCHAR (raw JSON) input", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   abstract_sql <- oa_works_abstract_sql()
   result <- DBI::dbGetQuery(
@@ -92,7 +95,7 @@ test_that("oa_works_abstract_sql() reconstructs abstract from VARCHAR (raw JSON)
 
 test_that("oa_works_abstract_sql() sorts positions correctly across multiple words", {
   skip_if_not_installed("duckdb")
-  con <- DBI::dbConnect(.pro_duckdb())
+  con <- DBI::dbConnect(eco_duckdb())
   on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
   abstract_sql <- oa_works_abstract_sql()
   # "quick" appears at positions 1 and 3; "brown" at 0 and 2
@@ -126,11 +129,15 @@ test_that("oa_works_citation_sql() contains authorships and publication_year", {
 # ── oa_normalize_duckdb_type() ────────────────────────────────────────────────
 
 test_that("oa_normalize_duckdb_type() uppercases SQL keywords", {
-  expect_equal(oa_normalize_duckdb_type("varchar"),  "VARCHAR")
-  expect_equal(oa_normalize_duckdb_type("struct(id varchar, count bigint)"),
-               "STRUCT(id VARCHAR, count BIGINT)")
-  expect_equal(oa_normalize_duckdb_type("map(varchar, bigint[])"),
-               "MAP(VARCHAR, BIGINT[])")
+  expect_equal(oa_normalize_duckdb_type("varchar"), "VARCHAR")
+  expect_equal(
+    oa_normalize_duckdb_type("struct(id varchar, count bigint)"),
+    "STRUCT(id VARCHAR, count BIGINT)"
+  )
+  expect_equal(
+    oa_normalize_duckdb_type("map(varchar, bigint[])"),
+    "MAP(VARCHAR, BIGINT[])"
+  )
 })
 
 test_that("oa_normalize_duckdb_type() preserves field identifier case", {

@@ -34,7 +34,7 @@
 #'   (sequential). Set higher for faster batch downloads, subject to the
 #'   content endpoint's rate limits.
 #' @param api_key OpenAlex API key (character string) or `NULL`. Defaults to
-#'   \code{pro_api_key()} (option or the \code{openalexPro.api_key} environment variable). If `NULL` or `""`,
+#'   `openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`,
 #'   requests are sent without an API key.
 #' @param endpoint Base URL of the content endpoint. Defaults to
 #'   \code{"https://content.openalex.org"}.
@@ -94,7 +94,7 @@ pro_download_content <- function(
   format = c("pdf", "grobid-xml"),
   output = ".",
   workers = 1L,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   endpoint = "https://content.openalex.org"
 ) {
   format <- match.arg(format)

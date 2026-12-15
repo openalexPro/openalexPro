@@ -4,7 +4,10 @@
 \alias{pro_validate_credentials}
 \title{Validate OpenAlex credentials}
 \usage{
-pro_validate_credentials(api_key = pro_api_key(), show_credentials = FALSE)
+pro_validate_credentials(
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
+  show_credentials = FALSE
+)
 }
 \arguments{
 \item{api_key}{API key to validate (character string) or `NULL`.}

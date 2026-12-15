@@ -1,17 +1,19 @@
 test_that("schema harmonization prevents read errors from type conflicts", {
   # This test uses fixtures with three different schemas for the same field:
 
-# - File 1: apc_paid = null (inferred as NULL/VARCHAR)
+  # - File 1: apc_paid = null (inferred as NULL/VARCHAR)
   # - File 2: apc_paid = struct with 3 fields {value, currency, value_usd}
   # - File 3: apc_paid = struct with 4 fields {value, currency, value_usd, provenance}
   #
   # Without unified schema inference, each file would get a different Parquet
   # schema, and reading them together would fail with errors like:
-# "NotImplemented: Unsupported cast from string to struct"
+  # "NotImplemented: Unsupported cast from string to struct"
 
   # Setup: copy fixtures to temp directory
   input_jsonl <- file.path(tempdir(), "schema_conflict_jsonl")
-  if (dir.exists(input_jsonl)) unlink(input_jsonl, recursive = TRUE)
+  if (dir.exists(input_jsonl)) {
+    unlink(input_jsonl, recursive = TRUE)
+  }
   dir.create(input_jsonl, recursive = TRUE)
 
   # fixtures are in tests/fixtures, not tests/testthat/fixtures
@@ -22,14 +24,16 @@ test_that("schema harmonization prevents read errors from type conflicts", {
   )
 
   output_parquet <- file.path(tempdir(), "schema_conflict_parquet")
-  if (dir.exists(output_parquet)) unlink(output_parquet, recursive = TRUE)
+  if (dir.exists(output_parquet)) {
+    unlink(output_parquet, recursive = TRUE)
+  }
 
   # Convert with unified schema inference (the new default behavior)
   result <- suppressWarnings(pro_request_jsonl_parquet(
     input_jsonl = input_jsonl,
     output = output_parquet,
     overwrite = TRUE,
-    verbose = FALSE,
+    verbose = FALSE
   ))
 
   expect_true(dir.exists(output_parquet))
@@ -58,7 +62,9 @@ test_that("schema harmonization handles struct with different fields across file
   # in different files are unified correctly
 
   input_jsonl <- file.path(tempdir(), "struct_fields_jsonl")
-  if (dir.exists(input_jsonl)) unlink(input_jsonl, recursive = TRUE)
+  if (dir.exists(input_jsonl)) {
+    unlink(input_jsonl, recursive = TRUE)
+  }
   dir.create(input_jsonl, recursive = TRUE)
 
   # File 1: metadata has fields {count, source}
@@ -80,13 +86,15 @@ test_that("schema harmonization handles struct with different fields across file
   )
 
   output_parquet <- file.path(tempdir(), "struct_fields_parquet")
-  if (dir.exists(output_parquet)) unlink(output_parquet, recursive = TRUE)
+  if (dir.exists(output_parquet)) {
+    unlink(output_parquet, recursive = TRUE)
+  }
 
   result <- suppressWarnings(pro_request_jsonl_parquet(
     input_jsonl = input_jsonl,
     output = output_parquet,
     overwrite = TRUE,
-    verbose = FALSE,
+    verbose = FALSE
   ))
 
   # Reading should not error - unified schema should include all fields
@@ -107,7 +115,9 @@ test_that("schema harmonization handles null vs struct conflicts", {
   # but a struct in others (like apc_paid in OpenAlex)
 
   input_jsonl <- file.path(tempdir(), "null_struct_jsonl")
-  if (dir.exists(input_jsonl)) unlink(input_jsonl, recursive = TRUE)
+  if (dir.exists(input_jsonl)) {
+    unlink(input_jsonl, recursive = TRUE)
+  }
   dir.create(input_jsonl, recursive = TRUE)
 
   # File 1: apc_paid is null
@@ -129,13 +139,15 @@ test_that("schema harmonization handles null vs struct conflicts", {
   )
 
   output_parquet <- file.path(tempdir(), "null_struct_parquet")
-  if (dir.exists(output_parquet)) unlink(output_parquet, recursive = TRUE)
+  if (dir.exists(output_parquet)) {
+    unlink(output_parquet, recursive = TRUE)
+  }
 
   result <- suppressWarnings(pro_request_jsonl_parquet(
     input_jsonl = input_jsonl,
     output = output_parquet,
     overwrite = TRUE,
-    verbose = FALSE,
+    verbose = FALSE
   ))
 
   expect_no_error({
@@ -154,7 +166,9 @@ test_that("schema harmonization handles nested struct variations", {
   # Test deeply nested structs with varying schemas
 
   input_jsonl <- file.path(tempdir(), "nested_struct_jsonl")
-  if (dir.exists(input_jsonl)) unlink(input_jsonl, recursive = TRUE)
+  if (dir.exists(input_jsonl)) {
+    unlink(input_jsonl, recursive = TRUE)
+  }
   dir.create(input_jsonl, recursive = TRUE)
 
   # File 1: primary_location with source as null
@@ -176,13 +190,15 @@ test_that("schema harmonization handles nested struct variations", {
   )
 
   output_parquet <- file.path(tempdir(), "nested_struct_parquet")
-  if (dir.exists(output_parquet)) unlink(output_parquet, recursive = TRUE)
+  if (dir.exists(output_parquet)) {
+    unlink(output_parquet, recursive = TRUE)
+  }
 
   result <- suppressWarnings(pro_request_jsonl_parquet(
     input_jsonl = input_jsonl,
     output = output_parquet,
     overwrite = TRUE,
-    verbose = FALSE,
+    verbose = FALSE
   ))
 
   expect_no_error({
@@ -203,17 +219,28 @@ test_that("a query with no results converts to a zero-row dataset", {
   input_json <- withr::local_tempdir()
   output <- file.path(withr::local_tempdir(), "parquet")
   file.copy(
-    testthat::test_path("..", "fixtures", "keypaper_json", "results_page_2.json"),
+    testthat::test_path(
+      "..",
+      "fixtures",
+      "keypaper_json",
+      "results_page_2.json"
+    ),
     file.path(input_json, "results_page_1.json")
   )
   jsonlite::write_json(
-    list(query_url = "https://api.openalex.org/", oqo = list(get_rows = "works")),
-    file.path(input_json, "_query.json"), auto_unbox = TRUE
+    list(
+      query_url = "https://api.openalex.org/",
+      oqo = list(get_rows = "works")
+    ),
+    file.path(input_json, "_query.json"),
+    auto_unbox = TRUE
   )
 
   pro_request_parquet(input_json, output, progress = FALSE, verbose = FALSE)
 
   ds <- arrow::open_dataset(output)
   expect_equal(nrow(ds), 0L)
-  expect_true(all(c("id", "doi", "title", "abstract", "citation", "page") %in% names(ds)))
+  expect_true(all(
+    c("id", "doi", "title", "abstract", "citation", "page") %in% names(ds)
+  ))
 })

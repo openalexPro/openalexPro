@@ -6,7 +6,7 @@
 \usage{
 pro_count(
   query_url,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   error_log = NULL,
   via = c("oqo", "url")
 )
@@ -16,7 +16,7 @@ pro_count(
 PRO endpoint URL.}
 
 \item{api_key}{Character string API key or `NULL`. Defaults to
-`pro_api_key()`. If `NULL` or `""`, the request is sent
+`openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`, the request is sent
 without an API key (subject to OpenAlex's unauthenticated limits).}
 
 \item{error_log}{location of error log of API calls. (default: `NULL` (none)).}
