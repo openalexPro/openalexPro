@@ -40,17 +40,11 @@
 - [`oapro_example_corpus()`](https://openalexpro.github.io/openalexPro/reference/oapro_example_corpus.md)
   : Write a small example corpus (openalexPro ecosystem standard, P7)
 
-- [`opt_api_key()`](https://openalexpro.github.io/openalexPro/reference/opt_api_key.md)
-  : Get API key for OpenAlex API
-
 - [`opt_filter_names()`](https://openalexpro.github.io/openalexPro/reference/opt_filter_names.md)
   : Get available filter names from OpenAlex API
 
 - [`opt_select_fields()`](https://openalexpro.github.io/openalexPro/reference/opt_select_fields.md)
   : Get available select fields from OpenAlex API
-
-- [`pro_api_key()`](https://openalexpro.github.io/openalexPro/reference/pro_api_key.md)
-  : Retrieve the OpenAlex Pro API key
 
 - [`pro_collection()`](https://openalexpro.github.io/openalexPro/reference/pro_collection.md)
   : Create OpenAlex collections from queries

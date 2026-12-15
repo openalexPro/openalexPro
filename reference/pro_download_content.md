@@ -12,7 +12,7 @@ pro_download_content(
   format = c("pdf", "grobid-xml"),
   output = ".",
   workers = 1L,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   endpoint = "https://content.openalex.org"
 )
 ```
@@ -44,9 +44,8 @@ pro_download_content(
 - api_key:
 
   OpenAlex API key (character string) or \`NULL\`. Defaults to
-  [`pro_api_key()`](https://openalexpro.github.io/openalexPro/reference/pro_api_key.md)
-  (option or the `openalexPro.api_key` environment variable). If
-  \`NULL\` or \`""\`, requests are sent without an API key.
+  \`openalexEcosystemCore::eco_key("openalexPro")\`. If \`NULL\` or
+  \`""\`, requests are sent without an API key.
 
 - endpoint:
 

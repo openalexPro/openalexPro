@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,9 +39,29 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.21.0" id="openalexpro-0210">openalexPro 0.21.0<a class="anchor" aria-label="anchor" href="#openalexpro-0210"></a></h2>
+<ul><li><p>Agent skill <code>openalex-pro</code> in <code>inst/skills</code> (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with <code>openalexEcosystemCore::skill_install(which = "packages")</code>.</p></li>
+<li><p><strong>Breaking:</strong> argument names follow STANDARD P10 (openalexPro/openalexPro_Ecosystem#8): <code>compatibility_report(output)</code> (was <code>output_dir</code>), <code>compatibility_report(verbose)</code> (was <code>quiet</code>, inverted; default <code>verbose = TRUE</code> as before <code>quiet = FALSE</code>), <code>oapro_example_corpus(output)</code> (was <code>out</code>).</p></li>
+<li><p><strong>Breaking:</strong> OpenAlex IDs are written bare (<code>W2741809807</code>), not as URLs (<code>https://openalex.org/W2741809807</code>), following STANDARD 0.2 I1 (openalexPro/openalexPro_Ecosystem#8). <code><a href="../reference/pro_request.html">pro_request()</a></code> strips the URL from every OpenAlex entity ID in the pages it saves (<code>id</code>, <code>referenced_works</code>, <code>related_works</code>, <code>ids.openalex</code>, nested author, institution, source, topic IDs, …); path-like IDs (<code>https://openalex.org/domains/2</code>, keywords, types) stay as returned. Collection members are stored bare too. Join old (URL) and new corpora with <code><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_id_key.html" class="external-link">openalexEcosystemCore::eco_id_key()</a></code>.</p></li>
+<li><p>Requires R &gt;= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).</p></li>
+<li><p>Imports <code>openalexEcosystemCore</code> (the renamed <code>openalexStandard</code>; openalexPro/openalexPro_Ecosystem#8).</p></li>
+<li><p>Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8). <code>_query.json</code> records the writing package as <code>writer: "openalexPro &lt;version&gt;"</code> instead of the field <code>openalexPro: "&lt;version&gt;"</code>. The OQL HTML pages also escape <code>"</code> as <code>&amp;quot;</code>.</p></li>
+<li><p><strong>Breaking:</strong> settings now go through openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8). The API key is read from the keyring entry named by the setting <code>api_key</code> (default <code>"API_openalex"</code>); store the key with <code>keyring::key_set("API_openalex")</code>, or use another entry with <code>openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")</code>. On CI, set <code>R_KEYRING_BACKEND=env</code> and the key in the environment variable <code>API_openalex</code>. Other settings: <code>collection_api_key</code> (default <code>"API_openalex_collection"</code>, the key for collections), <code>ratelimit_check</code> (replaces the option <code>openalexPro.ratelimit_check</code>) and <code>collection_poll</code> (replaces the option <code>openalexPro.collection_poll</code>); each can also be set by an environment variable such as <code>OPENALEXPRO_RATELIMIT_CHECK</code>.</p></li>
+<li><p><code><a href="../reference/pro_collection.html">pro_collection()</a></code>: <code>api_key</code> now defaults to the key in the keyring entry <code>API_openalex_collection</code> (setting <code>collection_api_key</code>) and <code>api_key_fetch</code> to the one in <code>API_openalex</code> (setting <code>api_key</code>); before, <code>api_key</code> had no default and <code>api_key_fetch</code> defaulted to <code>api_key</code>.</p></li>
+<li><p><strong>Breaking:</strong> <code>pro_api_key()</code> and <code>opt_api_key()</code> are removed. Defaults <code>api_key = pro_api_key()</code> are now <code>api_key = openalexEcosystemCore::eco_key("openalexPro")</code>.</p></li>
+<li><p><strong>Breaking:</strong> the options <code>openalexPro</code> (<code>api_key</code>), <code>openalexPro.ratelimit_check</code>, <code>openalexPro.collection_poll</code> and the environment variable <code>openalexPro.api_key</code> are no longer read. The filter-name / select-field cache is kept in a package-internal environment instead of <code>options(openalexPro = ...)</code>.</p></li>
+<li>
+<p>Works whose <code>abstract_inverted_index</code> repeats a word as a key (OpenAlex writes e.g. <code>{"the": [0, 3], ..., "the": [4]}</code> for about 0.3% of works) no longer fail. With DuckDB &gt;= 2.0 a single such work failed the conversion of its whole page in <code><a href="../reference/pro_request_parquet.html">pro_request_parquet()</a></code> / <code><a href="../reference/pro_fetch.html">pro_fetch()</a></code> (“Map keys must be unique”), and <code><a href="../reference/oa_works_abstract_sql.html">oa_works_abstract_sql()</a></code> failed the whole query; older DuckDB silently dropped the positions of one of the repeated keys.</p>
+<ul><li>
+<code><a href="../reference/pro_request_parquet.html">pro_request_parquet()</a></code> reads the index as JSON and stores it as <code>MAP(VARCHAR, BIGINT[])</code> as before, with the positions of a repeated key merged into one entry.</li>
+<li>
+<code><a href="../reference/oa_works_abstract_sql.html">oa_works_abstract_sql()</a></code> reads the index with <code>json_each()</code> instead of casting it to a <code>MAP</code>, so it keeps all positions for indexes stored as JSON text too. An empty index (<code><a href="https://rdrr.io/r/base/Paren.html" class="external-link">{}</a></code>) now gives <code>NULL</code>, not <code>""</code>.</li>
+</ul></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.20.0" id="openalexpro-0200">openalexPro 0.20.0<a class="anchor" aria-label="anchor" href="#openalexpro-0200"></a></h2>
 <div class="section level3">
@@ -64,7 +84,7 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.19.0" id="openalexpro-0190">openalexPro 0.19.0<a class="anchor" aria-label="anchor" href="#openalexpro-0190"></a></h2>
 <ul><li><p>New <code><a href="../reference/pro_translate.html">pro_translate()</a></code>: exported wrapper around the free <code>POST /query</code> endpoint. Takes a list with one of <code>oql</code>, <code>oxurl</code>, <code>oqo</code> and returns OpenAlex’s translation (<code>oqo</code>, <code>oql</code>, <code>oql_oneline</code>, <code>oxurl</code>, <code>validation</code>), or stops with its validation messages.</p></li>
-<li><p><strong>Breaking:</strong> <code>pro_collection(api_key)</code> is required (a personal key; the <code><a href="../reference/pro_api_key.html">pro_api_key()</a></code> default is gone, since other keys get 401 on collections). The new <code>api_key_fetch</code> (default <code>api_key</code>) runs the queries that fill the collection, e.g. with a key that has a larger daily budget. Records downloaded through the collection filter use <code>api_key</code>, because a private collection is visible only to its owner’s key (another key gets 404).</p></li>
+<li><p><strong>Breaking:</strong> <code>pro_collection(api_key)</code> is required (a personal key; the <code>pro_api_key()</code> default is gone, since other keys get 401 on collections). The new <code>api_key_fetch</code> (default <code>api_key</code>) runs the queries that fill the collection, e.g. with a key that has a larger daily budget. Records downloaded through the collection filter use <code>api_key</code>, because a private collection is visible only to its owner’s key (another key gets 404).</p></li>
 <li><p><code>pro_collection(fetch_first = TRUE)</code> fills a single query’s collection by fetching its IDs with <code><a href="../reference/pro_fetch.html">pro_fetch()</a></code> and adding them as members, instead of an import (the route a list with <code>name</code> always takes).</p></li>
 <li><p>The fetch now runs <em>before</em> the collection is created: a failing query leaves no empty collection, a fetch interrupted before the creation is resumed, and a name already used by a collection not recorded in <code>project_folder</code> stops the run before anything is fetched.</p></li>
 <li><p>With changed queries, the members route now deletes the old collection only after the new queries are fetched: a failing fetch keeps it. The pending replacement is recorded (<code>replaces</code> in <code>_collection.json</code>) and resumed by a rerun.</p></li>
@@ -216,7 +236,7 @@
 <div class="section level3">
 <h3 id="documentation-brought-up-to-date-0-13-0">Documentation brought up to date<a class="anchor" aria-label="anchor" href="#documentation-brought-up-to-date-0-13-0"></a></h3>
 <ul><li>
-<strong>API key name:</strong> the vignettes, <code>CLAUDE.md</code> and the message of <code><a href="../reference/pro_rate_limit_status.html">pro_rate_limit_status()</a></code> told users to set <code>openalexPro.apikey</code>, which <code><a href="../reference/pro_api_key.html">pro_api_key()</a></code> never reads – a key set that way was silently ignored. The correct name is the environment variable <code>openalexPro.api_key</code> (or the option <code>openalexPro$api_key</code>), as the README already said.</li>
+<strong>API key name:</strong> the vignettes, <code>CLAUDE.md</code> and the message of <code><a href="../reference/pro_rate_limit_status.html">pro_rate_limit_status()</a></code> told users to set <code>openalexPro.apikey</code>, which <code>pro_api_key()</code> never reads – a key set that way was silently ignored. The correct name is the environment variable <code>openalexPro.api_key</code> (or the option <code>openalexPro$api_key</code>), as the README already said.</li>
 <li>
 <strong>Search syntax:</strong> wildcards (<code>microbio*</code>) and fuzzy terms work only with <code>search.exact</code>; the stemmed <code>search</code> rejects wildcards with HTTP 400. All three search types cost $0.001 per call (the vignette said $0.0001), and semantic search does not require an API key.</li>
 <li>

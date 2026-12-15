@@ -9,7 +9,7 @@ is requested and the first page is fetched to minimise API usage.
 ``` r
 pro_count(
   query_url,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   error_log = NULL,
   via = c("oqo", "url")
 )
@@ -24,9 +24,10 @@ pro_count(
 
 - api_key:
 
-  Character string API key or \`NULL\`. Defaults to \`pro_api_key()\`.
-  If \`NULL\` or \`""\`, the request is sent without an API key (subject
-  to OpenAlex's unauthenticated limits).
+  Character string API key or \`NULL\`. Defaults to
+  \`openalexEcosystemCore::eco_key("openalexPro")\`. If \`NULL\` or
+  \`""\`, the request is sent without an API key (subject to OpenAlex's
+  unauthenticated limits).
 
 - error_log:
 

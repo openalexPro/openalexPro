@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>CLAUDE.md</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/CLAUDE.md" class="external-link"><code>CLAUDE.md</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/CLAUDE.md" class="external-link"><code>CLAUDE.md</code></a></small>
     </div>
 
 <div id="claudemd" class="section level1">
@@ -60,7 +60,7 @@
 <h3 id="live-api-tests">Live API Tests<a class="anchor" aria-label="anchor" href="#live-api-tests"></a></h3>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>OPENALEXPRO_LIVE_TESTS <span class="op">=</span> <span class="st">"true"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>openalexPro.api_key <span class="op">=</span> <span class="st">"&lt;your-key&gt;"</span><span class="op">)</span></span>
+<span><span class="fu">keyring</span><span class="fu">::</span><span class="fu"><a href="https://keyring.r-lib.org/reference/key_get.html" class="external-link">key_set</a></span><span class="op">(</span><span class="st">"API_openalex"</span><span class="op">)</span> <span class="co"># once; or R_KEYRING_BACKEND=env + env var API_openalex</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span>filter <span class="op">=</span> <span class="st">"900"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -104,7 +104,7 @@
 <div class="section level3">
 <h3 id="sql-helpers">SQL helpers<a class="anchor" aria-label="anchor" href="#sql-helpers"></a></h3>
 <ul><li>
-<code><a href="reference/oa_works_abstract_sql.html">oa_works_abstract_sql()</a></code> — DuckDB SQL expression reconstructing plain-text abstract from <code>abstract_inverted_index</code> MAP column</li>
+<code><a href="reference/oa_works_abstract_sql.html">oa_works_abstract_sql()</a></code> — DuckDB SQL expression reconstructing plain-text abstract from <code>abstract_inverted_index</code> (MAP, STRUCT or JSON text; <code>json_each()</code>, so repeated keys are kept)</li>
 <li>
 <code><a href="reference/oa_works_citation_sql.html">oa_works_citation_sql()</a></code> — DuckDB SQL expression building <code>"Author (year)"</code> citation string</li>
 <li>
@@ -113,7 +113,8 @@
 <div class="section level3">
 <h3 id="supporting-functions">Supporting functions<a class="anchor" aria-label="anchor" href="#supporting-functions"></a></h3>
 <ul><li>
-<code><a href="reference/id_block.html">id_block()</a></code> — converts an OpenAlex ID to its block number (<code>floor(numeric_id / 10000)</code>)</li>
+<code><a href="reference/id_block.html">id_block()</a></code> — converts an OpenAlex ID to its block number (<code>floor(numeric_id / 10000)</code>); a wrapper of <code><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_id_block.html" class="external-link">openalexEcosystemCore::eco_id_block()</a></code>
+</li>
 <li>
 <code><a href="reference/infer_json_schema.html">infer_json_schema()</a></code> — per-file schema inference with two-level caching</li>
 <li>
@@ -122,7 +123,7 @@
 <code><a href="reference/oa_schema.html">oa_schema()</a></code> — get or refresh the baseline entity schema used by <code>pro_request_parquet(schema = "auto")</code>
 </li>
 <li>
-<code>.pro_con()</code> / <code>.pro_worker_memory()</code> / <code>.pro_temp_dir()</code> (internal, <code>R/utils_duckdb.R</code>) — the configured DuckDB connection factory and its budget helpers</li>
+<code>.pro_worker_memory()</code> / <code>.pro_temp_dir()</code> (internal, <code>R/utils_duckdb.R</code>) — the per-worker memory budget and spill directory for <code>eco_con()</code>. The DuckDB driver, connection factory, byte sizes, SQL literals, HTML escaping and the <code>_query.json</code> writer are the shared <code>eco_*</code> helpers of openalexEcosystemCore (imported in <code>R/utils_duckdb.R</code>)</li>
 </ul></div>
 </div>
 <div class="section level2">
@@ -136,13 +137,13 @@
 <div class="section level2">
 <h2 id="debug-options">Debug Options<a class="anchor" aria-label="anchor" href="#debug-options"></a></h2>
 <ul><li>
-<code>options(openalexPro.ratelimit_check = TRUE)</code> — print rate-limit status before every API call (via <code>api_call()</code>)</li>
+<code>openalexEcosystemCore::eco_set("openalexPro", ratelimit_check = TRUE)</code> — print rate-limit status before every API call (via <code>api_call()</code>)</li>
 </ul></div>
 <div class="section level2">
 <h2 id="key-conventions">Key Conventions<a class="anchor" aria-label="anchor" href="#key-conventions"></a></h2>
-<ul><li>
-<code>project_dir</code> is the standard output directory parameter (consistent across <code><a href="reference/pro_fetch.html">pro_fetch()</a></code>, <code><a href="reference/pro_request.html">pro_request()</a></code>)</li>
-<li>OpenAlex IDs accepted in both short form (<code>W2741809807</code>) and long form (<code>https://openalex.org/W2741809807</code>)</li>
+<ul><li>Argument names follow STANDARD P10: <code>project_folder</code> (the folder a function downloads into and builds from, e.g. <code><a href="reference/pro_fetch.html">pro_fetch()</a></code>), <code>output</code> (the folder or file a function writes, e.g. <code><a href="reference/pro_request.html">pro_request()</a></code>), <code>corpus</code>, <code>verbose</code>, <code>progress</code>, <code>overwrite</code>, <code>workers</code>, <code>memory_limit</code>, <code>temp_dir</code>, <code>api_key</code>
+</li>
+<li>OpenAlex IDs accepted in both short form (<code>W2741809807</code>) and long form (<code>https://openalex.org/W2741809807</code>); written bare (STANDARD 0.2 I1, <code>.pr_bare_ids()</code> in <code><a href="reference/pro_request.html">pro_request()</a></code>)</li>
 <li>Nested query lists produce hive-partitioned parquet: depth 1 → <code>query=&lt;name&gt;</code>, depth N → <code>query_lN=&lt;name&gt;</code>
 </li>
 <li>VCR cassettes record/replay API calls; <code>api_key</code> is filtered to <code>&lt;api-key&gt;</code> in cassettes</li>
@@ -151,7 +152,7 @@
 </li>
 </ul><div class="section level3">
 <h3 id="duckdb-connections">DuckDB connections<a class="anchor" aria-label="anchor" href="#duckdb-connections"></a></h3>
-<p>All DuckDB connections go through <code>.pro_con()</code> (<code>R/utils_duckdb.R</code>), which sets <code>preserve_insertion_order</code>, <code>memory_limit</code>, <code>threads</code> and <code>temp_directory</code>, and optionally loads the JSON extension.</p>
+<p>All DuckDB connections go through <code>eco_con()</code> (openalexEcosystemCore), which sets <code>preserve_insertion_order</code>, <code>memory_limit</code>, <code>threads</code> and <code>temp_directory</code>, and loads extensions (<code>extensions = "json"</code>). A bare driver, where a connection is passed on, is <code>eco_duckdb()</code>.</p>
 <p>Do not open a bare <code>dbConnect(duckdb::duckdb())</code> in a worker. DuckDB’s defaults are a <code>memory_limit</code> of ~80% of system RAM <strong>per instance</strong> — so N workers promise 0.8 × N of the machine — and a <code>temp_directory</code> of <code>.tmp</code> <em>relative to the working directory</em>, which every worker inherits and then corrupts by writing colliding <code>duckdb_temp_storage_*.tmp</code> files. <code><a href="reference/pro_request_parquet.html">pro_request_parquet()</a></code> gives each worker a derived budget, <code>threads = 1</code>, and a private spill directory under <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>.</p>
 <p>Physical RAM is derived from DuckDB itself — a bare connection’s <code>memory_limit</code> is 80% of it — so there is no new dependency and no platform-specific code.</p>
 <p>Note also that <code>INSTALL json; LOAD json;</code> is explicit rather than left to autoloading: <code>autoinstall_known_extensions</code> defaults to <strong>FALSE</strong>, so autoloading can only load an extension that is already installed, never fetch one. That works on a developer machine and fails on a fresh CI runner.</p>
@@ -169,7 +170,7 @@
 <li>
 <strong>One parquet file per JSON input file</strong>: Enables parallelism, resume, and preserves hive partition structure.</li>
 <li>
-<strong><code>ignore_errors = true</code> in schema inference</strong>: DuckDB’s <code>read_json</code> with <code>ignore_errors = true</code> infers <code>abstract_inverted_index</code> as <code>MAP(VARCHAR, BIGINT[])</code>, which correctly handles duplicate-cased keys (e.g. <code>"the"</code> / <code>"The"</code>) and is compatible with <code><a href="reference/oa_works_abstract_sql.html">oa_works_abstract_sql()</a></code>.</li>
+<strong><code>abstract_inverted_index</code> is read as JSON</strong>: OpenAlex sometimes repeats a word as a key, and DuckDB &gt;= 2.0 fails the whole file when such an object is read as a MAP or STRUCT. <code>.prr_infer_schema()</code> forces the column to <code>JSON</code> (for single records via a <code>columns</code> spec in <code>list_type</code>), and the COPY rebuilds it as <code>MAP(VARCHAR, BIGINT[])</code> with <code>.oa_aii_merge_sql()</code>, merging the positions of repeated keys.</li>
 </ul></div>
 </div>
 <div class="section level2">

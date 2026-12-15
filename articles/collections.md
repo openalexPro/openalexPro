@@ -37,16 +37,18 @@ then stops with a message saying so. Pass the personal key as `api_key`
 (required).
 
 The queries that fill a collection can run with another key,
-`api_key_fetch`, for example one with a larger daily budget. It defaults
-to `api_key`. Only the queries cost credits; the collection calls are
-free. A private collection is visible only to its owner’s key: a query
-that *filters* by it with another key gets HTTP 404. So records
-downloaded through the collection filter use `api_key`, and so must your
-own later queries of a private collection.
+`api_key_fetch`, for example one with a larger daily budget. By default
+`api_key` comes from the keyring entry `API_openalex_collection` and
+`api_key_fetch` from `API_openalex` (settings `collection_api_key` and
+`api_key` of openalexEcosystemCore). Only the queries cost credits; the
+collection calls are free. A private collection is visible only to its
+owner’s key: a query that *filters* by it with another key gets HTTP
+404. So records downloaded through the collection filter use `api_key`,
+and so must your own later queries of a private collection.
 
 ``` r
 
-key <- keyring::key_get("my_personal_openalex_key") # or Sys.getenv(...)
+key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key") # the default
 ```
 
 ## Creating a collection

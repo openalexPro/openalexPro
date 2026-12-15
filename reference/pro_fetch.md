@@ -14,7 +14,7 @@ pro_fetch(
   pages = 10000,
   project_folder = NULL,
   overwrite = FALSE,
-  api_key = pro_api_key(),
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
   delete_input = TRUE,
   workers = 1,
   download_workers = workers,
@@ -61,9 +61,9 @@ pro_fetch(
 - api_key:
 
   Character string API key or `NULL`. Defaults to
-  [`pro_api_key()`](https://openalexpro.github.io/openalexPro/reference/pro_api_key.md).
-  If `NULL` or `""`, requests are sent without an API key (subject to
-  OpenAlex's unauthenticated limits).
+  `openalexEcosystemCore::eco_key("openalexPro")`. If `NULL` or `""`,
+  requests are sent without an API key (subject to OpenAlex's
+  unauthenticated limits).
 
 - delete_input:
 

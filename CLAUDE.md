@@ -26,7 +26,7 @@ devtools::check()         # Full R CMD CHECK
 ``` r
 
 Sys.setenv(OPENALEXPRO_LIVE_TESTS = "true")
-Sys.setenv(openalexPro.api_key = "<your-key>")
+keyring::key_set("API_openalex") # once; or R_KEYRING_BACKEND=env + env var API_openalex
 devtools::test(filter = "900")
 ```
 
@@ -216,7 +216,8 @@ cassettes in `tests/fixtures/vcr/`.
 
 - [`oa_works_abstract_sql()`](https://openalexpro.github.io/openalexPro/reference/oa_works_abstract_sql.md)
   — DuckDB SQL expression reconstructing plain-text abstract from
-  `abstract_inverted_index` MAP column
+  `abstract_inverted_index` (MAP, STRUCT or JSON text; `json_each()`, so
+  repeated keys are kept)
 - [`oa_works_citation_sql()`](https://openalexpro.github.io/openalexPro/reference/oa_works_citation_sql.md)
   — DuckDB SQL expression building `"Author (year)"` citation string
 - [`oa_normalize_duckdb_type()`](https://openalexpro.github.io/openalexPro/reference/oa_normalize_duckdb_type.md)
@@ -226,7 +227,8 @@ cassettes in `tests/fixtures/vcr/`.
 
 - [`id_block()`](https://openalexpro.github.io/openalexPro/reference/id_block.md)
   — converts an OpenAlex ID to its block number
-  (`floor(numeric_id / 10000)`)
+  (`floor(numeric_id / 10000)`); a wrapper of
+  [`openalexEcosystemCore::eco_id_block()`](https://rdrr.io/pkg/openalexEcosystemCore/man/eco_id_block.html)
 - [`infer_json_schema()`](https://openalexpro.github.io/openalexPro/reference/infer_json_schema.md)
   — per-file schema inference with two-level caching
 - [`opt_select_fields()`](https://openalexpro.github.io/openalexPro/reference/opt_select_fields.md),
@@ -238,9 +240,12 @@ cassettes in `tests/fixtures/vcr/`.
 - [`oa_schema()`](https://openalexpro.github.io/openalexPro/reference/oa_schema.md)
   — get or refresh the baseline entity schema used by
   `pro_request_parquet(schema = "auto")`
-- `.pro_con()` / `.pro_worker_memory()` / `.pro_temp_dir()` (internal,
-  `R/utils_duckdb.R`) — the configured DuckDB connection factory and its
-  budget helpers
+- `.pro_worker_memory()` / `.pro_temp_dir()` (internal,
+  `R/utils_duckdb.R`) — the per-worker memory budget and spill directory
+  for `eco_con()`. The DuckDB driver, connection factory, byte sizes,
+  SQL literals, HTML escaping and the `_query.json` writer are the
+  shared `eco_*` helpers of openalexEcosystemCore (imported in
+  `R/utils_duckdb.R`)
 
 ## Branching
 
@@ -250,17 +255,22 @@ cassettes in `tests/fixtures/vcr/`.
 
 ## Debug Options
 
-- `options(openalexPro.ratelimit_check = TRUE)` — print rate-limit
-  status before every API call (via `api_call()`)
+- `openalexEcosystemCore::eco_set("openalexPro", ratelimit_check = TRUE)`
+  — print rate-limit status before every API call (via `api_call()`)
 
 ## Key Conventions
 
-- `project_dir` is the standard output directory parameter (consistent
-  across
-  [`pro_fetch()`](https://openalexpro.github.io/openalexPro/reference/pro_fetch.md),
-  [`pro_request()`](https://openalexpro.github.io/openalexPro/reference/pro_request.md))
+- Argument names follow STANDARD P10: `project_folder` (the folder a
+  function downloads into and builds from,
+  e.g. [`pro_fetch()`](https://openalexpro.github.io/openalexPro/reference/pro_fetch.md)),
+  `output` (the folder or file a function writes,
+  e.g. [`pro_request()`](https://openalexpro.github.io/openalexPro/reference/pro_request.md)),
+  `corpus`, `verbose`, `progress`, `overwrite`, `workers`,
+  `memory_limit`, `temp_dir`, `api_key`
 - OpenAlex IDs accepted in both short form (`W2741809807`) and long form
-  (`https://openalex.org/W2741809807`)
+  (`https://openalex.org/W2741809807`); written bare (STANDARD 0.2 I1,
+  `.pr_bare_ids()` in
+  [`pro_request()`](https://openalexpro.github.io/openalexPro/reference/pro_request.md))
 - Nested query lists produce hive-partitioned parquet: depth 1 →
   `query=<name>`, depth N → `query_lN=<name>`
 - VCR cassettes record/replay API calls; `api_key` is filtered to
@@ -270,9 +280,10 @@ cassettes in `tests/fixtures/vcr/`.
 
 ### DuckDB connections
 
-All DuckDB connections go through `.pro_con()` (`R/utils_duckdb.R`),
+All DuckDB connections go through `eco_con()` (openalexEcosystemCore),
 which sets `preserve_insertion_order`, `memory_limit`, `threads` and
-`temp_directory`, and optionally loads the JSON extension.
+`temp_directory`, and loads extensions (`extensions = "json"`). A bare
+driver, where a connection is passed on, is `eco_duckdb()`.
 
 Do not open a bare `dbConnect(duckdb::duckdb())` in a worker. DuckDB’s
 defaults are a `memory_limit` of ~80% of system RAM **per instance** —
@@ -321,11 +332,12 @@ read.
   large datasets.
 - **One parquet file per JSON input file**: Enables parallelism, resume,
   and preserves hive partition structure.
-- **`ignore_errors = true` in schema inference**: DuckDB’s `read_json`
-  with `ignore_errors = true` infers `abstract_inverted_index` as
-  `MAP(VARCHAR, BIGINT[])`, which correctly handles duplicate-cased keys
-  (e.g. `"the"` / `"The"`) and is compatible with
-  [`oa_works_abstract_sql()`](https://openalexpro.github.io/openalexPro/reference/oa_works_abstract_sql.md).
+- **`abstract_inverted_index` is read as JSON**: OpenAlex sometimes
+  repeats a word as a key, and DuckDB \>= 2.0 fails the whole file when
+  such an object is read as a MAP or STRUCT. `.prr_infer_schema()`
+  forces the column to `JSON` (for single records via a `columns` spec
+  in `list_type`), and the COPY rebuilds it as `MAP(VARCHAR, BIGINT[])`
+  with `.oa_aii_merge_sql()`, merging the positions of repeated keys.
 
 ## Test Infrastructure
 

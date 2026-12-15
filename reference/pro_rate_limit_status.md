@@ -6,7 +6,10 @@ and remaining budget as a parsed list.
 ## Usage
 
 ``` r
-pro_rate_limit_status(api_key = pro_api_key(), verbose = TRUE)
+pro_rate_limit_status(
+  api_key = openalexEcosystemCore::eco_key("openalexPro"),
+  verbose = TRUE
+)
 ```
 
 ## Arguments
@@ -14,9 +17,8 @@ pro_rate_limit_status(api_key = pro_api_key(), verbose = TRUE)
 - api_key:
 
   API key (character string) or \`NULL\`. Defaults to
-  [`pro_api_key()`](https://openalexpro.github.io/openalexPro/reference/pro_api_key.md).
-  If \`NULL\` or \`""\`, this function returns `FALSE` with an
-  informational message.
+  \`openalexEcosystemCore::eco_key("openalexPro")\`. If \`NULL\` or
+  \`""\`, this function returns `FALSE` with an informational message.
 
 - verbose:
 

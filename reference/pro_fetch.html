@@ -13,7 +13,7 @@ files are written."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ files are written."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Fetch and convert OpenAlex data to Parquet</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/R/pro_fetch.R" class="external-link"><code>R/pro_fetch.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_fetch.R" class="external-link"><code>R/pro_fetch.R</code></a></small>
       <div class="d-none name"><code>pro_fetch.Rd</code></div>
     </div>
 
@@ -63,7 +63,7 @@ files are written.</p>
 <span>  pages <span class="op">=</span> <span class="fl">10000</span>,</span>
 <span>  project_folder <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  api_key <span class="op">=</span> <span class="fu"><a href="pro_api_key.html">pro_api_key</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  api_key <span class="op">=</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span><span class="op">)</span>,</span>
 <span>  delete_input <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  workers <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  download_workers <span class="op">=</span> <span class="va">workers</span>,</span>
@@ -110,7 +110,7 @@ those subdirectories already exist, the function stops with an error.</p></dd>
 
 <dt id="arg-api-key">api_key<a class="anchor" aria-label="anchor" href="#arg-api-key"></a></dt>
 <dd><p>Character string API key or <code>NULL</code>. Defaults to
-<code><a href="pro_api_key.html">pro_api_key()</a></code>. If <code>NULL</code> or <code>""</code>, requests are sent
+<code>openalexEcosystemCore::eco_key("openalexPro")</code>. If <code>NULL</code> or <code>""</code>, requests are sent
 without an API key (subject to OpenAlex's unauthenticated limits).</p></dd>
 
 

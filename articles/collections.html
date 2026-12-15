@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/vignettes/collections.qmd" class="external-link"><code>vignettes/collections.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/vignettes/collections.qmd" class="external-link"><code>vignettes/collections.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -86,10 +86,10 @@
 </section><section class="section level2"><h2 id="api-keys">API keys<a class="anchor" aria-label="anchor" href="#api-keys"></a>
 </h2>
 <p>Collections need a <strong>personal</strong> OpenAlex API key. Organisation keys and some older keys are refused with HTTP 401 on every collection call, even when they work for queries. <code><a href="../reference/pro_collection.html">pro_collection()</a></code> then stops with a message saying so. Pass the personal key as <code>api_key</code> (required).</p>
-<p>The queries that fill a collection can run with another key, <code>api_key_fetch</code>, for example one with a larger daily budget. It defaults to <code>api_key</code>. Only the queries cost credits; the collection calls are free. A private collection is visible only to its owner’s key: a query that <em>filters</em> by it with another key gets HTTP 404. So records downloaded through the collection filter use <code>api_key</code>, and so must your own later queries of a private collection.</p>
+<p>The queries that fill a collection can run with another key, <code>api_key_fetch</code>, for example one with a larger daily budget. By default <code>api_key</code> comes from the keyring entry <code>API_openalex_collection</code> and <code>api_key_fetch</code> from <code>API_openalex</code> (settings <code>collection_api_key</code> and <code>api_key</code> of openalexEcosystemCore). Only the queries cost credits; the collection calls are free. A private collection is visible only to its owner’s key: a query that <em>filters</em> by it with another key gets HTTP 404. So records downloaded through the collection filter use <code>api_key</code>, and so must your own later queries of a private collection.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">keyring</span><span class="fu">::</span><span class="fu"><a href="https://keyring.r-lib.org/reference/key_get.html" class="external-link">key_get</a></span><span class="op">(</span><span class="st">"my_personal_openalex_key"</span><span class="op">)</span> <span class="co"># or Sys.getenv(...)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span>, <span class="st">"collection_api_key"</span><span class="op">)</span> <span class="co"># the default</span></span></code></pre></div>
 </div>
 </section><section class="section level2"><h2 id="creating-a-collection">Creating a collection<a class="anchor" aria-label="anchor" href="#creating-a-collection"></a>
 </h2>

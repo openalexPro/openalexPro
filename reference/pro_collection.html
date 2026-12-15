@@ -17,7 +17,7 @@ it and then downloads what select asks for."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ it and then downloads what select asks for."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create OpenAlex collections from queries</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/R/pro_collection.R" class="external-link"><code>R/pro_collection.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_collection.R" class="external-link"><code>R/pro_collection.R</code></a></small>
       <div class="d-none name"><code>pro_collection.Rd</code></div>
     </div>
 
@@ -72,8 +72,8 @@ it and then downloads what <code>select</code> asks for.</p>
 <span>  refresh <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  access <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fetch_first <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  <span class="va">api_key</span>,</span>
-<span>  api_key_fetch <span class="op">=</span> <span class="va">api_key</span>,</span>
+<span>  api_key <span class="op">=</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span>, <span class="st">"collection_api_key"</span><span class="op">)</span>,</span>
+<span>  api_key_fetch <span class="op">=</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  progress <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -132,13 +132,16 @@ way.</p></dd>
 
 
 <dt id="arg-api-key">api_key<a class="anchor" aria-label="anchor" href="#arg-api-key"></a></dt>
-<dd><p>A personal OpenAlex API key for the collection
-calls. Required.</p></dd>
+<dd><p>A personal OpenAlex API key for the collection calls.
+Default: the key in the keyring entry named by the setting
+<code>collection_api_key</code> (default <code>"API_openalex_collection"</code>).
+Required.</p></dd>
 
 
 <dt id="arg-api-key-fetch">api_key_fetch<a class="anchor" aria-label="anchor" href="#arg-api-key-fetch"></a></dt>
 <dd><p>The OpenAlex API key for the queries that fill the
-collection. Defaults to <code>api_key</code>.</p></dd>
+collection. Default: the key in the keyring entry named by the setting
+<code>api_key</code> (default <code>"API_openalex"</code>).</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -264,7 +267,9 @@ key (another key gets HTTP 404).</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">keyring</span><span class="fu">::</span><span class="fu"><a href="https://keyring.r-lib.org/reference/key_get.html" class="external-link">key_get</a></span><span class="op">(</span><span class="st">"API_openalex_personal"</span><span class="op">)</span> <span class="co"># a personal key</span></span></span>
+<span class="r-in"><span><span class="co"># Keys from the keyring entries API_openalex_collection (collection calls)</span></span></span>
+<span class="r-in"><span><span class="co"># and API_openalex (queries); see the settings collection_api_key and api_key</span></span></span>
+<span class="r-in"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span>, <span class="st">"collection_api_key"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="pro_query.html">pro_query</a></span><span class="op">(</span>search <span class="op">=</span> <span class="st">"coral bleaching"</span>, publication_year <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu">pro_collection</span><span class="op">(</span><span class="va">q</span>, name <span class="op">=</span> <span class="st">"coral bleaching 2024"</span>, project_folder <span class="op">=</span> <span class="st">"proj"</span>,</span></span>
 <span class="r-in"><span>                    api_key <span class="op">=</span> <span class="va">key</span><span class="op">)</span></span></span>
@@ -288,7 +293,7 @@ key (another key gets HTTP 404).</p>
 <span class="r-in"><span><span class="co"># and their IDs added as members</span></span></span>
 <span class="r-in"><span><span class="fu">pro_collection</span><span class="op">(</span><span class="fu"><a href="pro_query.html">pro_query</a></span><span class="op">(</span>doi <span class="op">=</span> <span class="va">dois</span>, chunk_limit <span class="op">=</span> <span class="fl">200</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"my dois"</span>,</span></span>
 <span class="r-in"><span>               project_folder <span class="op">=</span> <span class="st">"proj"</span>, api_key <span class="op">=</span> <span class="va">key</span>,</span></span>
-<span class="r-in"><span>               api_key_fetch <span class="op">=</span> <span class="fu"><a href="pro_api_key.html">pro_api_key</a></span><span class="op">(</span><span class="op">)</span>, workers <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
+<span class="r-in"><span>               api_key_fetch <span class="op">=</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span><span class="op">)</span>, workers <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># A single query, fetched first instead of imported</span></span></span>
 <span class="r-in"><span><span class="fu">pro_collection</span><span class="op">(</span><span class="va">q</span>, name <span class="op">=</span> <span class="st">"coral 2024 fetched"</span>, project_folder <span class="op">=</span> <span class="st">"proj"</span>,</span></span>

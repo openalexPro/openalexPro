@@ -8,7 +8,11 @@ credits are spent.
 ## Usage
 
 ``` r
-pro_translate(body, root = "https://api.openalex.org", api_key = pro_api_key())
+pro_translate(
+  body,
+  root = "https://api.openalex.org",
+  api_key = openalexEcosystemCore::eco_key("openalexPro")
+)
 ```
 
 ## Arguments
@@ -25,7 +29,8 @@ pro_translate(body, root = "https://api.openalex.org", api_key = pro_api_key())
 
 - api_key:
 
-  API key or \`NULL\`. Default \[pro_api_key()\].
+  API key or \`NULL\`. Default
+  \`openalexEcosystemCore::eco_key("openalexPro")\`.
 
 ## Value
 

@@ -9,7 +9,7 @@ and opens the resulting HTML in your default browser."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ and opens the resulting HTML in your default browser."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Render and open the compatibility report</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/R/compatibility_report.R" class="external-link"><code>R/compatibility_report.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/compatibility_report.R" class="external-link"><code>R/compatibility_report.R</code></a></small>
       <div class="d-none name"><code>compatibility_report.Rd</code></div>
     </div>
 
@@ -53,9 +53,9 @@ and opens the resulting HTML in your default browser.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">compatibility_report</span><span class="op">(</span></span>
-<span>  output_dir <span class="op">=</span> <span class="st">"Compatibility Report"</span>,</span>
+<span>  output <span class="op">=</span> <span class="st">"Compatibility Report"</span>,</span>
 <span>  open <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  quiet <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -63,9 +63,9 @@ and opens the resulting HTML in your default browser.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-output-dir">output_dir<a class="anchor" aria-label="anchor" href="#arg-output-dir"></a></dt>
+<dl><dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>Directory to write the rendered HTML and the data into. Defaults to
-the flder `./Compatibility Report`.</p></dd>
+the folder `./Compatibility Report`.</p></dd>
 
 
 <dt id="arg-open">open<a class="anchor" aria-label="anchor" href="#arg-open"></a></dt>
@@ -73,8 +73,8 @@ the flder `./Compatibility Report`.</p></dd>
 system browser.</p></dd>
 
 
-<dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
-<dd><p>Logical; suppress rendering output if `TRUE`. Default: `FALSE`.</p></dd>
+<dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
+<dd><p>Logical; show rendering output if `TRUE` (default).</p></dd>
 
 </dl></div>
     <div class="section level2">

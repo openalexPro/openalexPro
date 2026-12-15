@@ -3,25 +3,25 @@
 Converts two OpenAlex works shipped with the package
 (\`inst/extdata/example/json/\`, downloaded with \[pro_request()\]; see
 \`data-raw/example_corpus.R\`) with \[pro_request_parquet()\], offline:
-the corpus in \`out/parquet/\` (partition \`query=example/\`, with its
-\`\_query.json\` and \`\_query.html\`, and \`\_dataset.json\`) and the
-link table in \`out/links/\`, as \[pro_fetch()\] writes them.
+the corpus in \`output/parquet/\` (partition \`query=example/\`, with
+its \`\_query.json\` and \`\_query.html\`, and \`\_dataset.json\`) and
+the link table in \`output/links/\`, as \[pro_fetch()\] writes them.
 
 ## Usage
 
 ``` r
-oapro_example_corpus(out = tempfile())
+oapro_example_corpus(output = tempfile())
 ```
 
 ## Arguments
 
-- out:
+- output:
 
   Project folder to write into.
 
 ## Value
 
-The path of the corpus folder (\`out/parquet\`).
+The path of the corpus folder (\`output/parquet\`).
 
 ## Details
 

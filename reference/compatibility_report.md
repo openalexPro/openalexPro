@@ -7,27 +7,27 @@ Renders the Quarto report at \`system.file("compatibility.qmd", package
 
 ``` r
 compatibility_report(
-  output_dir = "Compatibility Report",
+  output = "Compatibility Report",
   open = TRUE,
-  quiet = FALSE
+  verbose = TRUE
 )
 ```
 
 ## Arguments
 
-- output_dir:
+- output:
 
   Directory to write the rendered HTML and the data into. Defaults to
-  the flder \`./Compatibility Report\`.
+  the folder \`./Compatibility Report\`.
 
 - open:
 
   Logical; if \`TRUE\` (default) opens the rendered HTML in the system
   browser.
 
-- quiet:
+- verbose:
 
-  Logical; suppress rendering output if \`TRUE\`. Default: \`FALSE\`.
+  Logical; show rendering output if \`TRUE\` (default).
 
 ## Value
 

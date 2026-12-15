@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,7 +65,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.20.0/vignettes/Quick_Start.qmd" class="external-link"><code>vignettes/Quick_Start.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/vignettes/Quick_Start.qmd" class="external-link"><code>vignettes/Quick_Start.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -128,16 +128,13 @@
 </div>
 </section><section class="section level2"><h2 id="setup-credentials">Setup Credentials<a class="anchor" aria-label="anchor" href="#setup-credentials"></a>
 </h2>
-<p>OpenAlex provides free API keys with higher rate limits. <code>openalexPro</code> can run without a key, but for anything beyond very small tests you should configure the environment variable <code>openalexPro.api_key</code>. Get a key at <a href="https://openalex.org" class="external-link">openalex.org</a>.</p>
+<p>OpenAlex provides free API keys with higher rate limits. <code>openalexPro</code> can run without a key, but for anything beyond very small tests you should configure an API key, stored in the keyring. Get a key at <a href="https://openalex.org" class="external-link">openalex.org</a>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Add to your .Renviron file (recommended)</span></span>
-<span><span class="co"># Run: usethis::edit_r_environ()</span></span>
-<span><span class="co"># Then add these lines:</span></span>
-<span><span class="co">#   openalexPro.api_key=your-api-key</span></span>
-<span></span>
-<span><span class="co"># Or set temporarily in your session:</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>openalexPro.api_key <span class="op">=</span> <span class="st">"your-api-key"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Store the key once in the keyring (asks for the key, saved encrypted).</span></span>
+<span><span class="co"># Another entry: openalexEcosystemCore::eco_set("openalexPro", api_key = "&lt;entry&gt;")</span></span>
+<span><span class="co"># Without a system keyring (CI): R_KEYRING_BACKEND=env and env var API_openalex.</span></span>
+<span><span class="fu">keyring</span><span class="fu">::</span><span class="fu"><a href="https://keyring.r-lib.org/reference/key_get.html" class="external-link">key_set</a></span><span class="op">(</span><span class="st">"API_openalex"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Verify credentials (TRUE if key works, FALSE if missing/invalid)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/openalexPro/openalexPro" class="external-link">openalexPro</a></span><span class="op">)</span></span>

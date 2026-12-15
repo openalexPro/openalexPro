@@ -64,20 +64,18 @@ remotes::install_github("openalexPro/openalexPro", ref = "dev")
 stricter limits in unauthenticated mode. For real workloads, an API key
 should be obtained. Let’s assume your key is “xxxxxxx”.
 
-There are three ways of providing, which are evaluated in order:
+The key is read from your keyring (package
+[`keyring`](https://keyring.r-lib.org/index.html)). Store it once with
+`keyring::key_set("API_openalex")`, which asks for the key and saves it
+encrypted in your system keyring.
 
-1.  You can set an `openalexPro` option using \`opt_api_key(“xxxxxxx”)
-2.  You can set the environmental variable `openalexPro.api_key` to the
-    API key. This can be set in the `.Renviron file`
-3.  You can save your API key in the keyring using
-    `keyring::key_set("API_openalex")` which will ask you for the key
-    which then will be saved securely and encrypted in your keyring.
-    Where that is, depends on the OS and your setup (see the [`keyring`
-    package documentation](https://keyring.r-lib.org/index.html) for
-    details).
-
-The safest one is (3), but (1) depends how you put the API key in the
-option.
+The setting `api_key` holds the name of the keyring entry, not the key.
+To use another entry,
+e.g. `openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")`.
+Collections use their own key, from the keyring entry
+`API_openalex_collection` (setting `collection_api_key`). Without a
+system keyring (CI, servers), set `R_KEYRING_BACKEND=env` and put the
+key in the environment variable `API_openalex`.
 
 After setup, you can validate your credentials and see your available
 daily or prepaid budget:
@@ -215,7 +213,7 @@ and the member IDs are then downloaded as parquet:
 
 ``` r
 
-key <- keyring::key_get("API_openalex_personal") # a personal key
+key <- openalexEcosystemCore::eco_key("openalexPro", "collection_api_key") # keyring entry API_openalex_collection
 q <- pro_query(search = "coral bleaching", publication_year = 2024)
 f <- pro_collection(q, name = "coral bleaching 2024", project_folder = "proj",
                     api_key = key)

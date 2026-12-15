@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.20.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -91,14 +91,8 @@
 <h2 id="authentication-optional-recommended">Authentication (Optional, Recommended)<a class="anchor" aria-label="anchor" href="#authentication-optional-recommended"></a>
 </h2>
 <p><code>openalexPro</code> can run without an API key, but OpenAlex applies much stricter limits in unauthenticated mode. For real workloads, an API key should be obtained. Let’s assume your key is “xxxxxxx”.</p>
-<p>There are three ways of providing, which are evaluated in order:</p>
-<ol style="list-style-type: decimal">
-<li>You can set an <code>openalexPro</code> option using `opt_api_key(“xxxxxxx”)</li>
-<li>You can set the environmental variable <code>openalexPro.api_key</code> to the API key. This can be set in the <code>.Renviron file</code>
-</li>
-<li>You can save your API key in the keyring using <code>keyring::key_set("API_openalex")</code> which will ask you for the key which then will be saved securely and encrypted in your keyring. Where that is, depends on the OS and your setup (see the <a href="https://keyring.r-lib.org/index.html" class="external-link"><code>keyring</code> package documentation</a> for details).</li>
-</ol>
-<p>The safest one is (3), but (1) depends how you put the API key in the option.</p>
+<p>The key is read from your keyring (package <a href="https://keyring.r-lib.org/index.html" class="external-link"><code>keyring</code></a>). Store it once with <code>keyring::key_set("API_openalex")</code>, which asks for the key and saves it encrypted in your system keyring.</p>
+<p>The setting <code>api_key</code> holds the name of the keyring entry, not the key. To use another entry, e.g. <code>openalexEcosystemCore::eco_set("openalexPro", api_key = "API_openalex_other")</code>. Collections use their own key, from the keyring entry <code>API_openalex_collection</code> (setting <code>collection_api_key</code>). Without a system keyring (CI, servers), set <code>R_KEYRING_BACKEND=env</code> and put the key in the environment variable <code>API_openalex</code>.</p>
 <p>After setup, you can validate your credentials and see your available daily or prepaid budget:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Check current key status</span></span>
@@ -168,7 +162,7 @@ To run online contract checks against the live OpenAlex API:</p>
 </h2>
 <p>An OpenAlex <a href="https://help.openalex.org/api/collections" class="external-link">collection</a> is a set of IDs saved on OpenAlex’s servers. A collection can be reused as a filter in later queries and combined with other collections. <code><a href="reference/pro_collection.html">pro_collection()</a></code> turns a query into a collection. OpenAlex runs the query (an <em>import</em>), and the member IDs are then downloaded as parquet:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">keyring</span><span class="fu">::</span><span class="fu"><a href="https://keyring.r-lib.org/reference/key_get.html" class="external-link">key_get</a></span><span class="op">(</span><span class="st">"API_openalex_personal"</span><span class="op">)</span> <span class="co"># a personal key</span></span>
+<code class="sourceCode R"><span><span class="va">key</span> <span class="op">&lt;-</span> <span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html" class="external-link">eco_key</a></span><span class="op">(</span><span class="st">"openalexPro"</span>, <span class="st">"collection_api_key"</span><span class="op">)</span> <span class="co"># keyring entry API_openalex_collection</span></span>
 <span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pro_query.html">pro_query</a></span><span class="op">(</span>search <span class="op">=</span> <span class="st">"coral bleaching"</span>, publication_year <span class="op">=</span> <span class="fl">2024</span><span class="op">)</span></span>
 <span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pro_collection.html">pro_collection</a></span><span class="op">(</span><span class="va">q</span>, name <span class="op">=</span> <span class="st">"coral bleaching 2024"</span>, project_folder <span class="op">=</span> <span class="st">"proj"</span>,</span>
 <span>                    api_key <span class="op">=</span> <span class="va">key</span><span class="op">)</span></span>
