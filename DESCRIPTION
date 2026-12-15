@@ -54,7 +54,7 @@ Encoding: UTF-8
 VignetteBuilder: quarto
 Remotes:
     openalexPro/openalexAPI,
-    openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore
+    openalexPro/openalexEcosystemCore
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.1
 Config/openalexPro/standard: 0.2
