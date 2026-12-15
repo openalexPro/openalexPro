@@ -209,3 +209,45 @@ test_that("pro_request_parquet warns when delete_input cannot delete the input",
   expect_true(dir.exists(input))
   expect_length(list.files(file.path(out, "query=query"), "\\.parquet$"), 2L) # the conversion itself succeeded
 })
+
+test_that("pro_request_parquet converts inverted indexes with a repeated key", {
+  # OpenAlex sometimes repeats a word as a key; read as a MAP, DuckDB >= 2.0
+  # fails the whole page ("Map keys must be unique"). The positions of a
+  # repeated key are merged.
+  dup <- '{"the":[0,3],"cat":[1],"sat":[2],"the":[4]}'
+  work <- function(id, aii) {
+    sprintf(
+      '{"id":"https://openalex.org/W%d","publication_year":2020,"authorships":[],"abstract_inverted_index":%s}',
+      id, aii
+    )
+  }
+  check <- function(df) {
+    df <- df[order(df$id), ]
+    expect_equal(df$abstract[[1L]], "the cat sat the the")
+    m <- df$abstract_inverted_index[[1L]]
+    expect_equal(m$value[m$key == "the"][[1L]], c(0, 3, 4))
+    expect_equal(anyDuplicated(m$key), 0L)
+  }
+
+  d <- file.path(withr::local_tempdir(), "json")
+  dir.create(d)
+  writeLines(
+    sprintf(
+      '{"meta":{"count":3},"results":[%s,%s,%s]}',
+      work(1, dup), work(2, '{"a":[0],"dog":[1]}'), work(3, "null")
+    ),
+    file.path(d, "results_page_1.json")
+  )
+  out <- file.path(dirname(d), "pq")
+  pro_request_parquet(d, out, progress = FALSE, verbose = FALSE)
+  df <- read_pq(out)
+  check(df)
+  expect_equal(df$abstract[order(df$id)][2:3], c("a dog", NA))
+
+  s <- file.path(withr::local_tempdir(), "json")
+  dir.create(s)
+  writeLines(work(1, dup), file.path(s, "single_1.json"))
+  out <- file.path(dirname(s), "pq")
+  pro_request_parquet(s, out, progress = FALSE, verbose = FALSE)
+  check(read_pq(out))
+})
