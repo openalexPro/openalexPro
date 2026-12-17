@@ -41,6 +41,11 @@
       2,
       function(x) is.numeric(x) && length(x) == 1 && !is.na(x) && x > 0,
       "Seconds between polls of a running collection import"
+    ),
+    headers = openalexEcosystemCore::eco_setting(
+      list(),
+      .oa_is_headers,
+      "Extra request headers per host: list(host = list(Header = keyring entry))"
     )
   )
 }

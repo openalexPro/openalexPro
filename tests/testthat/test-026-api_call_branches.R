@@ -212,3 +212,29 @@ test_that("pro_rate_limit_status returns FALSE on an unexpected status", {
   )
   expect_false(res)
 })
+
+test_that("api_call adds the headers of the setting only for their host", {
+  withr::local_envvar(OAPRO_TEST_HDR = "s3cret")
+  openalexEcosystemCore::eco_set(
+    "openalexPro",
+    headers = list("corpus.example.org" = list("X-Test" = "OAPRO_TEST_HDR")),
+    .save = FALSE
+  )
+  withr::defer(openalexEcosystemCore::eco_set(
+    "openalexPro",
+    headers = NULL,
+    .save = FALSE
+  ))
+  seen <- NULL
+  httr2::local_mocked_responses(function(req) {
+    seen <<- httr2::req_get_headers(req, "reveal")[["X-Test"]]
+    httr2::response(200, body = charToRaw("{}"))
+  })
+  api_call(httr2::request("https://corpus.example.org/works"))
+  expect_equal(seen, "s3cret")
+  seen <- "unset"
+  api_call(works_req())
+  expect_null(seen)
+  expect_false(.oa_is_headers(list("h" = list("X" = 1))))
+  expect_true(.oa_is_headers(list()))
+})

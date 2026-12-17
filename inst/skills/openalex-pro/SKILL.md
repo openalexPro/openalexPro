@@ -39,6 +39,9 @@ works <- read_corpus("climate/parquet", return_data = TRUE)  # FALSE: Arrow data
 - `options = list(sort = "cited_by_count:desc", sample = 100, seed = 42)`; `page` and
   `cursor` are replaced, paging is done for you.
 - `endpoint =` points to another OpenAlex-compatible server (e.g. a local openalexAPI).
+  A server that needs headers (e.g. behind Cloudflare Access) gets them from the
+  setting `headers`: `eco_set("openalexPro", headers = list(host = list(Header = "KEYRING_ENTRY")))`;
+  values come from the keyring, else the environment variable of that name, and go only to that host.
 - A named list of queries (e.g. one per topic) is fetched into one dataset, one
   partition per name.
 
