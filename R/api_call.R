@@ -31,6 +31,10 @@
 #' flag skips the check during the nested rate-limit call to prevent infinite
 #' recursion.
 #'
+#' @section Extra headers:
+#' Headers from the setting \code{headers} are added for the request's host,
+#' see \code{.oa_req_headers()}.
+#'
 #' @importFrom httr2 req_retry req_error req_perform resp_status resp_header req_options
 #' @importFrom rlang caller_env abort
 #' @noRd
@@ -52,6 +56,8 @@ api_call <- function(
     on.exit(.pro_state$in_ratelimit_check <- FALSE, add = TRUE)
     pro_rate_limit_status(verbose = TRUE)
   }
+
+  req <- .oa_req_headers(req)
 
   # simple logger
   log_fun <- function(msg, log_file) {
@@ -247,4 +253,69 @@ api_call <- function(
     return(req)
   }
   httr2::req_auth_bearer_token(req, api_key)
+}
+
+#' Add the extra headers of the setting `headers` for the request's host
+#'
+#' The setting is a named list: host -> named list of header -> name of the
+#' keyring entry that holds the value, e.g. for a server behind Cloudflare
+#' Access:
+#' `list("corpus.example.org" = list("CF-Access-Client-Id" = "CF_ACCESS_ID",
+#' "CF-Access-Client-Secret" = "CF_ACCESS_SECRET"))`.
+#' The value is read from the keyring, else from the environment variable of
+#' the same name. Headers are only sent to their host, so secrets never reach
+#' api.openalex.org, and they are redacted in printed requests.
+#'
+#' @param req An httr2 request.
+#' @return `req`, with the headers for its host added.
+#' @noRd
+.oa_req_headers <- function(req) {
+  hdrs <- openalexEcosystemCore::eco_get("openalexPro", "headers")
+  hdrs <- unlist(hdrs[[httr2::url_parse(req$url)$hostname]])
+  if (!length(hdrs)) {
+    return(req)
+  }
+  vals <- vapply(
+    hdrs,
+    function(entry) {
+      v <- if (requireNamespace("keyring", quietly = TRUE)) {
+        tryCatch(keyring::key_get(entry), error = function(e) "")
+      } else {
+        ""
+      }
+      if (!nzchar(v)) {
+        v <- Sys.getenv(entry)
+      }
+      if (!nzchar(v)) {
+        rlang::abort(paste0(
+          "No value for header in keyring entry or environment variable `",
+          entry,
+          "`: set it with `keyring::key_set(\"",
+          entry,
+          "\")`."
+        ))
+      }
+      v
+    },
+    ""
+  )
+  httr2::req_headers(req, !!!as.list(vals), .redact = names(vals))
+}
+
+# Valid value of the setting `headers`: named list of named lists/vectors of
+# single strings.
+.oa_is_headers <- function(x) {
+  is.list(x) &&
+    (!length(x) || (!is.null(names(x)) && all(nzchar(names(x))))) &&
+    all(vapply(
+      x,
+      function(h) {
+        v <- unlist(h)
+        is.character(v) &&
+          length(v) == length(h) &&
+          !is.null(names(v)) &&
+          all(nzchar(names(v)))
+      },
+      TRUE
+    ))
 }

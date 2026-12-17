@@ -343,6 +343,16 @@
 #'   page number and needs a \code{seed} when it spans several pages;
 #'   \code{pro_request()} picks and reports one if none is given.
 #' @param endpoint Base API URL. Defaults to \code{"https://api.openalex.org"}.
+#'   For a server that needs extra request headers (e.g. an openalexAPI server
+#'   behind Cloudflare Access), set them per host with the setting
+#'   \code{headers}; the values come from the keyring, else from environment
+#'   variables of the same name, and are only sent to that host:
+#'   \preformatted{openalexEcosystemCore::eco_set("openalexPro", headers = list(
+#'   "corpus.example.org" = list(
+#'     "CF-Access-Client-Id" = "CF_ACCESS_ID",
+#'     "CF-Access-Client-Secret" = "CF_ACCESS_SECRET"
+#'   )
+#' ))}
 #' @param   chunk_limit Number of DOIS or ids per chunk if chunked. Default: 50
 #' @param oql Optional OQL (OpenAlex Query Language) query string, e.g.
 #'   \code{"works where year is (2020) and type is (article)"}. A character
