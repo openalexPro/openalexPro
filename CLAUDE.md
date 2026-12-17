@@ -60,7 +60,7 @@ All HTTP calls route through `api_call()` (`R/api_call.R`), which handles retrie
 error inspection, and `httr2` plumbing: retries on 429/5xx and network failures,
 aborts stalled transfers (< 1 byte/s for 120 s), does not retry a 429 caused by
 the daily budget (`X-RateLimit-Remaining` 0 or `not_enough_credits`), and adds
-OpenAlex's `message` (or OQL `validation$errors`) to the error. The API key is added by `.oa_auth()` as `Authorization: Bearer`, never in the URL (`api_key` in a POST body is rejected by OpenAlex). Tests use VCR cassettes in
+OpenAlex's `message` (or OQL `validation$errors`) to the error. It also adds the headers of the setting `headers` (`.oa_req_headers()`: host -> header -> keyring entry, env-var fallback; only for the request's host, redacted), e.g. a Cloudflare Access service token for an openalexAPI server. The API key is added by `.oa_auth()` as `Authorization: Bearer`, never in the URL (`api_key` in a POST body is rejected by OpenAlex). Tests use VCR cassettes in
 `tests/fixtures/vcr/`.
 
 ### SQL helpers
