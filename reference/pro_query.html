@@ -9,7 +9,7 @@ supplied as named ... arguments (e.g., from_publication_date = &quot;2020-01-01&
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ supplied as named ... arguments (e.g., from_publication_date = &quot;2020-01-01&
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Build an OpenAlex request (httr2)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.21.0/R/pro_query.R" class="external-link"><code>R/pro_query.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/R/pro_query.R" class="external-link"><code>R/pro_query.R</code></a></small>
       <div class="d-none name"><code>pro_query.Rd</code></div>
     </div>
 
@@ -136,7 +136,16 @@ page number and needs a <code>seed</code> when it spans several pages;
 
 
 <dt id="arg-endpoint">endpoint<a class="anchor" aria-label="anchor" href="#arg-endpoint"></a></dt>
-<dd><p>Base API URL. Defaults to <code>"https://api.openalex.org"</code>.</p></dd>
+<dd><p>Base API URL. Defaults to <code>"https://api.openalex.org"</code>.
+  For a server that needs extra request headers (e.g. an openalexAPI server
+  behind Cloudflare Access), set them per host with the setting
+  <code>headers</code>; the values come from the keyring, else from environment
+  variables of the same name, and are only sent to that host:</p><div class="sourceCode"><pre><code><span><span class="fu">openalexEcosystemCore</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openalexEcosystemCore/man/eco_set.html" class="external-link">eco_set</a></span><span class="op">(</span><span class="st">"openalexPro"</span>, headers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  <span class="st">"corpus.example.org"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    <span class="st">"CF-Access-Client-Id"</span> <span class="op">=</span> <span class="st">"CF_ACCESS_ID"</span>,</span>
+<span>    <span class="st">"CF-Access-Client-Secret"</span> <span class="op">=</span> <span class="st">"CF_ACCESS_SECRET"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span><span class="op">)</span></span></code></pre></div></dd>
 
 
 <dt id="arg-chunk-limit">chunk_limit<a class="anchor" aria-label="anchor" href="#arg-chunk-limit"></a></dt>

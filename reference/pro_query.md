@@ -90,7 +90,18 @@ pro_query(
 
 - endpoint:
 
-  Base API URL. Defaults to `"https://api.openalex.org"`.
+  Base API URL. Defaults to `"https://api.openalex.org"`. For a server
+  that needs extra request headers (e.g. an openalexAPI server behind
+  Cloudflare Access), set them per host with the setting `headers`; the
+  values come from the keyring, else from environment variables of the
+  same name, and are only sent to that host:
+
+      openalexEcosystemCore::eco_set("openalexPro", headers = list(
+        "corpus.example.org" = list(
+          "CF-Access-Client-Id" = "CF_ACCESS_ID",
+          "CF-Access-Client-Secret" = "CF_ACCESS_SECRET"
+        )
+      ))
 
 - chunk_limit:
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">openalexPro</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.21.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.22.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,9 +39,13 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/v0.21.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/openalexPro/openalexPro/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.22.0" id="openalexpro-0220">openalexPro 0.22.0<a class="anchor" aria-label="anchor" href="#openalexpro-0220"></a></h2>
+<ul><li>New setting <code>headers</code>: extra request headers per host, e.g. the <code>CF-Access-Client-Id</code> / <code>CF-Access-Client-Secret</code> service token of an openalexAPI server behind Cloudflare Access. Each header names a keyring entry (else an environment variable) that holds its value; headers are sent only to their host and redacted when a request is printed. See <code>pro_query(endpoint)</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.21.0" id="openalexpro-0210">openalexPro 0.21.0<a class="anchor" aria-label="anchor" href="#openalexpro-0210"></a></h2>
 <ul><li><p>Agent skill <code>openalex-pro</code> in <code>inst/skills</code> (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with <code>openalexEcosystemCore::skill_install(which = "packages")</code>.</p></li>

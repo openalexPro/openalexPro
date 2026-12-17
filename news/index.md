@@ -1,5 +1,14 @@
 # Changelog
 
+## openalexPro 0.22.0
+
+- New setting `headers`: extra request headers per host, e.g. the
+  `CF-Access-Client-Id` / `CF-Access-Client-Secret` service token of an
+  openalexAPI server behind Cloudflare Access. Each header names a
+  keyring entry (else an environment variable) that holds its value;
+  headers are sent only to their host and redacted when a request is
+  printed. See `pro_query(endpoint)`.
+
 ## openalexPro 0.21.0
 
 - Agent skill `openalex-pro` in `inst/skills` (STANDARD P11,
