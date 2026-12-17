@@ -1,3 +1,5 @@
+# openalexPro (development version)
+
 # openalexPro 0.22.0
 
 * New setting `headers`: extra request headers per host, e.g. the
