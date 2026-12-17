@@ -1583,6 +1583,56 @@ Credentials are used by API-calling functions (`pro_request()`, `pro_count()`,
 `NULL` or `""`, those functions call OpenAlex without authentication.
 `pro_query()` itself only builds URLs and does not require credentials.
 
+## Your own server
+
+`endpoint` points the query at another OpenAlex-compatible server, e.g. a
+corpus served with [openalexAPI](https://openalexpro.github.io/openalexAPI/):
+
+```{r}
+q <- pro_query(search = "coral bleaching", endpoint = "https://openalex.example.org")
+pro_count(q)
+```
+
+A server shared over the internet usually sits behind a proxy that asks for a
+login. openalexPro sends it as extra request headers from the setting
+`headers`: a list by host name, each mapping a header to the name of a keyring
+entry (else an environment variable) that holds its value. The headers are sent
+only to that host, never to api.openalex.org, and are hidden when a request is
+printed.
+
+For example, a server behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/identity/service-tokens/)
+takes a service token in two headers:
+
+```{r}
+keyring::key_set("CF_ACCESS_ID") # asks for the Client ID
+keyring::key_set("CF_ACCESS_SECRET") # asks for the Client Secret
+
+openalexEcosystemCore::eco_set("openalexPro", headers = list(
+  "openalex.example.org" = list(
+    "CF-Access-Client-Id" = "CF_ACCESS_ID",
+    "CF-Access-Client-Secret" = "CF_ACCESS_SECRET"
+  )
+))
+```
+
+A proxy with a password (e.g. Caddy's `basic_auth`) takes the header
+`Authorization` with the value `Basic` and the base64-encoded `user:password`:
+
+```{r}
+keyring::key_set_with_value(
+  "OPENALEX_EXAMPLE_LOGIN",
+  password = paste("Basic", jsonlite::base64_enc("team:my password"))
+)
+openalexEcosystemCore::eco_set("openalexPro", headers = list(
+  "openalex.example.org" = list(Authorization = "OPENALEX_EXAMPLE_LOGIN")
+))
+```
+
+This header replaces the `Authorization: Bearer` header that carries the
+OpenAlex API key, so an openalexAPI server then translates queries with its
+own key (`serve_corpus(api_key = )`). The setting is saved, so this is done
+once per computer; the secrets stay in the keyring.
+
 # Integration with openalexPro Workflow
 
 `pro_query()` is the first step in the typical `openalexPro` data pipeline:
