@@ -33,7 +33,7 @@ Imports:
     httr2 (>= 1.0.0),
     jqr,
     jsonlite,
-    openalexEcosystemCore,
+    openalexEcosystemCore (>= 0.3.0),
     progressr,
     rlang
 Additional_repositories: 

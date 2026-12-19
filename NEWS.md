@@ -1,5 +1,15 @@
 # openalexPro (development version)
 
+* `_query_oql.txt`, `_query.html` and the list summary `_queries_oql.*` show
+  the OQL laid out for reading by `openalexEcosystemCore::eco_oql_format()`
+  (header line, one condition per line, `has (...)` lists one term per line)
+  instead of OpenAlex's rendering as it came. The HTML highlights keywords,
+  operators, fields and verbs and still links OpenAlex IDs to their records;
+  strings and numbers are no longer coloured. No `oql_format.json` is written.
+  The one-line OQL used when `/query` cannot be reached ("Not checked") is
+  written as it came.
+  Needs openalexEcosystemCore >= 0.3.0.
+
 # openalexPro 0.22.0
 
 * New setting `headers`: extra request headers per host, e.g. the

@@ -65,6 +65,12 @@ mock_api <- function(oql, back_oqo = ran_oqo, query_status = 200) {
 }
 
 oql_nature <- "get works where type is [article](article)\n  and source is [Nature](S137773608)"
+# oql_nature laid out by openalexEcosystemCore::eco_oql_format()
+oql_nature_layout <- c(
+  "get works",
+  "where type is [article](article)",
+  "AND source is [Nature](S137773608)"
+)
 
 download <- function() {
   out <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "json")
@@ -77,8 +83,9 @@ download <- function() {
   out
 }
 
-test_that("_query_oql.txt holds OpenAlex's multi-line OQL and says it is exact", {
+test_that("_query_oql.txt holds OpenAlex's OQL, laid out, and says it is exact", {
   httr2::local_mocked_responses(mock_api(oql_nature))
+  withr::local_dir(withr::local_tempdir())
   out <- download()
   txt <- readLines(file.path(out, "_query_oql.txt"))
   expect_equal(txt[1], "# OpenAlex query (OQL)")
@@ -87,7 +94,9 @@ test_that("_query_oql.txt holds OpenAlex's multi-line OQL and says it is exact",
     "Records: 2 \\| Downloaded: \\d{4}-\\d{2}-\\d{2} \\(UTC\\) \\| openalexPro "
   )
   expect_match(txt[3], "^# Exact: ")
-  expect_equal(tail(txt, 2), strsplit(oql_nature, "\n")[[1]])
+  expect_equal(tail(txt, 3), oql_nature_layout)
+  # the formatter's settings file is not written into the working directory
+  expect_false(file.exists("oql_format.json"))
 })
 
 test_that("conditions in a different order still count as exact", {
@@ -113,12 +122,20 @@ test_that("an OQL that does not translate back to the same query is marked", {
   )
 })
 
-test_that("without /query the OQL echoed by the API is used, marked as not checked", {
+test_that("without /query the OQL echoed by the API is used as it is, marked as not checked", {
   httr2::local_mocked_responses(mock_api(oql_nature, query_status = 404))
   out <- download()
   txt <- readLines(file.path(out, "_query_oql.txt"))
   expect_match(txt[3], "^# Not checked: ")
+  # the one-line OQL as it came, not laid out
   expect_equal(tail(txt, 1), gsub("\n *", " ", oql_nature))
+  html <- paste(readLines(file.path(out, "_query.html")), collapse = "\n")
+  expect_false(grepl('class="oql-', html, fixed = TRUE))
+  expect_match(
+    html,
+    '<a class="label" href="https://openalex.org/S137773608"',
+    fixed = TRUE
+  )
   # the download itself is unaffected
   expect_true(file.exists(file.path(out, "results_page_1.json")))
 })
@@ -127,15 +144,13 @@ test_that("the HTML highlights keywords, links OpenAlex IDs and is self-containe
   httr2::local_mocked_responses(mock_api(oql_nature))
   out <- download()
   html <- paste(readLines(file.path(out, "_query.html")), collapse = "\n")
-  expect_match(html, '<span class="kw">where</span>', fixed = TRUE)
+  expect_match(html, '<span class="oql-keyword">where</span>', fixed = TRUE)
+  expect_match(html, '<span class="oql-operator">AND</span>', fixed = TRUE)
+  expect_match(html, '<span class="oql-field">source</span>', fixed = TRUE)
+  expect_match(html, '<span class="oql-verb">is</span>', fixed = TRUE)
   expect_match(
     html,
     '<a class="label" href="https://openalex.org/S137773608" title="S137773608">Nature</a>',
-    fixed = TRUE
-  )
-  expect_match(
-    html,
-    '<span class="label" title="article">article</span>',
     fixed = TRUE
   )
   expect_match(html, '&quot;get_rows&quot;: &quot;works&quot;', fixed = TRUE) # the OQO
@@ -157,10 +172,10 @@ test_that("OQL text is escaped in the HTML", {
   expect_match(html, "&lt; ", fixed = TRUE)
   expect_match(
     html,
-    '<span class="str">&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;</span>',
+    "&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;",
     fixed = TRUE
   )
-  expect_match(html, '<span class="bool">AND</span>', fixed = TRUE)
+  expect_match(html, '<span class="oql-operator">AND</span>', fixed = TRUE)
 })
 
 test_that("the readable files are carried into the parquet partition", {
@@ -251,7 +266,7 @@ test_that("a list download writes one summary of all queries, in list order", {
   )
   # each query's OQL follows its heading
   i <- which(txt == "## zeta | 2 records | Exact")
-  expect_equal(txt[i + 1:2], strsplit(oql_nature, "\n")[[1]])
+  expect_equal(txt[i + 1:3], oql_nature_layout)
 
   html <- paste(readLines(file.path(out, "_queries_oql.html")), collapse = "\n")
   expect_match(html, '<td><a href="#q1">zeta</a></td>', fixed = TRUE)

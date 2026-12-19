@@ -1,8 +1,8 @@
 # query_text.R ----------------------------------------------------------------
 #
 # Human-readable record of each query, for methods sections and supplements:
-# `_query_oql.txt` (plain text) and `_query.html` (self-contained, keywords
-# highlighted), next to `_query.json`.
+# `_query_oql.txt` (plain text) and `_query.html` (self-contained, highlighted),
+# both laid out for reading by `openalexEcosystemCore::eco_oql_format()`, next to `_query.json`.
 #
 # The OQL is OpenAlex's own rendering of the OQO that actually ran. OpenAlex's
 # current translator renders some details lossily (e.g. a wildcard from a
@@ -57,7 +57,10 @@
         records = records,
         date = format(Sys.time(), "%Y-%m-%d", tz = "UTC"),
         version = as.character(utils::packageVersion("openalexPro")),
-        exact = exact
+        exact = exact,
+        # only OpenAlex's /query rendering is laid out; the one-line fallback
+        # is written as it is (a top-level `and` is not always a condition)
+        layout = !is.null(rendered$oql)
       )
       writeLines(.oql_text(oql, info), file.path(output, "_query_oql.txt"))
       writeLines(
@@ -165,119 +168,47 @@
     ),
     paste0("# ", .oql_exact_note(info$exact)),
     "",
-    oql
+    .oql_layout(oql, layout = info$layout %||% TRUE)
   )
 }
 
-#' Highlight OQL as HTML (escaped)
+#' OQL laid out for reading
 #'
-#' Tokens: OpenAlex labels `[Nature](S137773608)` (linked to the record when
-#' the target is an OpenAlex ID), quoted strings, boolean operators inside
-#' search groups (AND / OR / NOT), numbers, and OQL keywords.
+#' `openalexEcosystemCore::eco_oql_format()`: header line, one condition per
+#' line, `has (...)` lists one term per line. `config = NULL`, so no
+#' `oql_format.json` is read or written in the working directory. The HTML
+#' (`<pre class="oql">`, escaped) links OpenAlex labels `[Nature](S137773608)`
+#' to the record. With `layout = FALSE`, or if the formatter fails, the OQL is
+#' shown as it came (HTML: escaped, no role spans).
 #' @keywords internal
 #' @noRd
-.oql_highlight <- function(oql) {
-  esc <- eco_html_escape
-  keywords <- c(
-    "get",
-    "where",
-    "and",
-    "or",
-    "not",
-    "is",
-    "has",
-    "within",
-    "sample",
-    "seed",
-    "group",
-    "by",
-    "then",
-    "those",
-    "summarize",
-    "using",
-    "with",
-    "published",
-    "from",
-    "through",
-    "since",
-    "before",
-    "after",
-    "in",
-    "of",
-    "each",
-    "count",
-    "bins",
-    "at",
-    "stemmed",
-    "similar",
-    "to",
-    "compare",
-    "versus",
-    "vs",
-    "split",
-    "into",
-    "unknown",
-    "null",
-    "true",
-    "false"
-  )
-  pattern <- paste0(
-    "\\[([^\\]]+)\\]\\(([^)]+)\\)", # [label](target)
-    "|\"[^\"]*\"", # "string"
-    "|\\b(?:AND|OR|NOT)\\b", # boolean operators in search groups
-    "|\\b\\d+(?:\\.\\d+)?\\b", # numbers
-    "|\\b(?:",
-    paste(keywords, collapse = "|"),
-    ")\\b"
-  )
-  m <- gregexpr(pattern, oql, perl = TRUE)[[1]]
-  if (m[1] == -1) {
-    return(esc(oql))
+.oql_layout <- function(oql, html = FALSE, layout = TRUE) {
+  raw <- if (html) {
+    c('<pre class="oql">', eco_html_escape(oql), "</pre>")
+  } else {
+    oql
   }
-  starts <- as.integer(m)
-  ends <- starts + attr(m, "match.length") - 1L
-  out <- character(0)
-  pos <- 1L
-  for (i in seq_along(starts)) {
-    if (starts[i] > pos) {
-      out <- c(out, esc(substr(oql, pos, starts[i] - 1L)))
-    }
-    tok <- substr(oql, starts[i], ends[i])
-    out <- c(
-      out,
-      if (startsWith(tok, "[")) {
-        label <- sub("^\\[([^\\]]+)\\].*$", "\\1", tok, perl = TRUE)
-        target <- sub("^.*\\]\\(([^)]+)\\)$", "\\1", tok)
-        if (grepl("^[A-Za-z]\\d+$", target)) {
-          sprintf(
-            '<a class="label" href="https://openalex.org/%s" title="%s">%s</a>',
-            esc(target),
-            esc(target),
-            esc(label)
-          )
-        } else {
-          sprintf(
-            '<span class="label" title="%s">%s</span>',
-            esc(target),
-            esc(label)
-          )
-        }
-      } else if (startsWith(tok, "\"")) {
-        sprintf('<span class="str">%s</span>', esc(tok))
-      } else if (tok %in% c("AND", "OR", "NOT")) {
-        sprintf('<span class="bool">%s</span>', tok)
-      } else if (grepl("^\\d", tok)) {
-        sprintf('<span class="num">%s</span>', tok)
-      } else {
-        sprintf('<span class="kw">%s</span>', tok)
-      }
+  out <- if (!layout) {
+    raw
+  } else {
+    tryCatch(
+      eco_oql_format(
+        oql,
+        if (html) eco_oql_render_html() else eco_oql_render_text(),
+        config = NULL
+      ),
+      error = function(e) raw
     )
-    pos <- ends[i] + 1L
   }
-  if (pos <= nchar(oql)) {
-    out <- c(out, esc(substr(oql, pos, nchar(oql))))
+  if (!html) {
+    return(out)
   }
-  paste(out, collapse = "")
+  gsub(
+    "\\[([^\\]<]+)\\]\\(([A-Za-z]\\d+)\\)",
+    '<a class="label" href="https://openalex.org/\\2" title="\\2">\\1</a>',
+    out,
+    perl = TRUE
+  )
 }
 
 #' Shared CSS of the query pages (light and dark)
@@ -286,11 +217,11 @@
 .oql_css <- function() {
   c(
     ":root{--bg:#fff;--fg:#1f2328;--muted:#59636e;--box:#f6f8fa;--line:#d1d9e0;",
-    "--kw:#8250df;--bool:#cf222e;--str:#0a3069;--num:#0550ae;--label:#116329;",
+    "--kw:#0550ae;--op:#bc4c00;--field:#116329;--verb:#8250df;--label:#116329;",
     "--ok:#1a7f37;--warn:#9a6700;}",
     "@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;",
-    "--box:#161b22;--line:#3d444d;--kw:#d2a8ff;--bool:#ff7b72;--str:#a5d6ff;",
-    "--num:#79c0ff;--label:#7ee787;--ok:#3fb950;--warn:#d29922;}}",
+    "--box:#161b22;--line:#3d444d;--kw:#79c0ff;--op:#ffa657;--field:#7ee787;",
+    "--verb:#d2a8ff;--label:#7ee787;--ok:#3fb950;--warn:#d29922;}}",
     "body{background:var(--bg);color:var(--fg);margin:0 auto;max-width:920px;",
     "padding:24px 16px;font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;}",
     "h1{font-size:20px;margin:0 0 4px}",
@@ -298,8 +229,9 @@
     "pre{background:var(--box);border:1px solid var(--line);border-radius:6px;",
     "padding:14px 16px;overflow-x:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;",
     "white-space:pre-wrap;word-break:break-word;}",
-    ".kw{color:var(--kw);font-weight:600}.bool{color:var(--bool);font-weight:700}",
-    ".str{color:var(--str)}.num{color:var(--num)}",
+    ".oql-keyword{color:var(--kw);font-weight:600}.oql-operator{color:var(--op);font-weight:700}",
+    ".oql-field{color:var(--field)}.oql-verb{color:var(--verb);font-weight:600}",
+    ".oql-modifier{color:var(--muted);font-style:italic}",
     ".label{color:var(--label);text-decoration:none;border-bottom:1px dotted var(--label)}",
     ".note{border-left:4px solid var(--line);padding:6px 12px;margin:0 0 16px;background:var(--box)}",
     ".note.exact{border-color:var(--ok)}.note.inexact{border-color:var(--warn)}",
@@ -353,7 +285,7 @@
       state,
       esc(.oql_exact_note(info$exact))
     ),
-    paste0("<pre>", .oql_highlight(oql), "</pre>"),
+    .oql_layout(oql, html = TRUE, layout = info$layout %||% TRUE),
     "<details><summary>Exact query (OQO)</summary>",
     paste0("<pre>", esc(oqo_json), "</pre></details>"),
     if (!is.null(query_url)) {
@@ -559,7 +491,13 @@
       sprintf('<h2 id="%s">%s %s</h2>', ids[i], esc(r$name), badge(r$status)),
       sprintf('<p class="meta">%s</p>', esc(.oql_n_records(r$records))),
       if (length(r$oql) > 0L) {
-        paste0("<pre>", .oql_highlight(paste(r$oql, collapse = "\n")), "</pre>")
+        # one line: the fallback OQL, written as it came (laid-out OQL has the
+        # header line on its own)
+        .oql_layout(
+          paste(r$oql, collapse = "\n"),
+          html = TRUE,
+          layout = length(r$oql) > 1L
+        )
       }
     )
   }))

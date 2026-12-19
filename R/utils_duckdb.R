@@ -16,6 +16,7 @@
 
 #' @importFrom openalexEcosystemCore eco_con eco_duckdb eco_sql_str eco_sql_list
 #'   eco_parse_bytes eco_total_ram_bytes eco_html_escape eco_write_query_json
+#'   eco_oql_format eco_oql_render_html eco_oql_render_text
 #'   eco_id_block
 NULL
 
